@@ -36,7 +36,9 @@ interface SharedNavbarProps {
   mobilePanelClassName?: string;
   appearance?: "default" | "figma" | "figma-on-dark";
   /** Figma bar only: no white fill until the page scrolls, so a hero
-   *  background (the real estate page's lines) shows behind it. */
+   *  background shows behind it. On by default for every page, like the home
+   *  page: transparent at the top, then the translucent blurred bar
+   *  (.nav-glass) once the page scrolls. Pass false for a solid white bar. */
   transparentTop?: boolean;
 }
 
@@ -50,7 +52,7 @@ export default function SharedNavbar({
   containerClassName = "mx-auto w-full px-5 sm:px-8 lg:px-[calc(120*var(--fx))]",
   mobilePanelClassName = "mx-5 sm:mx-8",
   appearance = "figma",
-  transparentTop = false,
+  transparentTop = true,
 }: SharedNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -167,12 +169,6 @@ export default function SharedNavbar({
                             </span>
                           </a>
                         ))}
-                        {figma && group.label === "Resources" && (
-                          <>
-                            <a href={loginHref} className="block rounded-lg px-3.5 py-2.5 text-sm font-semibold hover:bg-primary/5" data-testid="link-nav-login-desktop">Login</a>
-                            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="block rounded-lg px-3.5 py-2.5 text-sm font-semibold hover:bg-primary/5" data-testid="link-nav-whatsapp-desktop">Connect on WhatsApp</a>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>

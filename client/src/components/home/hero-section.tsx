@@ -10,6 +10,11 @@ import { GUTTER, H1, IMG, TalkToExpertButton } from "./home-ui";
  * Blur" fades its bottom edge into the page. The headline is two fixed lines
  * and runs over the left edge of that box, as in the design. Below 1024px the
  * phone and tablet layout is unchanged: copy, button, then the sofa photo.
+ *
+ * On a wide but short window the box (sized by width) would be taller than the
+ * hero and its top, with the heads, would be cut off and run under the navbar.
+ * max-h keeps it inside the hero and below the navbar bar; the photo stays flush
+ * with the bottom-right corner (object-right-bottom) and only shrinks.
  */
 export function HeroSection() {
   return (
@@ -43,7 +48,7 @@ export function HeroSection() {
           <TalkToExpertButton className="hero-fade-up" testId="button-hero-cta" />
         </div>
 
-        <div className="relative -mx-[calc(20*var(--fx))] h-[calc(283*var(--fx))] w-[calc(100%+40px)] overflow-hidden sm:mx-0 sm:h-[calc(420*var(--fx))] sm:w-full sm:rounded-[calc(20*var(--fx))] lg:pointer-events-none lg:absolute lg:bottom-0 lg:right-0 lg:mx-0 lg:aspect-[920/842] lg:h-auto lg:w-[47.917%] lg:overflow-visible lg:rounded-none">
+        <div className="relative -mx-[calc(20*var(--fx))] h-[calc(283*var(--fx))] w-[calc(100%+40px)] overflow-hidden sm:mx-0 sm:h-[calc(420*var(--fx))] sm:w-full sm:rounded-[calc(20*var(--fx))] lg:pointer-events-none lg:absolute lg:bottom-0 lg:right-0 lg:mx-0 lg:aspect-[920/842] lg:h-auto lg:max-h-[calc(100%-max(64px,calc(100*var(--fx))))] lg:w-[47.917%] lg:overflow-visible lg:rounded-none">
           <picture>
             <source
               media="(min-width: 1024px)"
@@ -59,7 +64,7 @@ export function HeroSection() {
               height={907}
               {...{ fetchpriority: "high" }}
               decoding="async"
-              className="absolute inset-0 size-full object-cover lg:object-contain"
+              className="absolute inset-0 size-full object-cover lg:object-contain lg:object-[right_bottom]"
             />
           </picture>
           {/* Figma "Layer Blur": a white band that fades the photo into the page at the bottom. */}

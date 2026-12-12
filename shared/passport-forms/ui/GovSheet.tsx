@@ -22,23 +22,23 @@ export function GovSheet({ situ, d }: { situ: Situation; d: Details }) {
   return (
     <div className="flex flex-col gap-3">
       {sections.map((s, si) => (
-        <div key={s.h} className="overflow-hidden rounded-2xl border border-[#e0e8e5] bg-white">
-          <p className="m-0 border-b border-[#e0e8e5] bg-[#f6f9f8] px-4 py-2.5 text-[14.5px] font-bold text-[#1a1a1a]">{s.h}</p>
+        <div key={s.h} className="overflow-hidden rounded-[max(14px,calc(20*var(--fx,1px)))] border border-[#eee] bg-white">
+          <p className="m-0 border-b border-[#eee] bg-[#fafafa] px-4 py-2 text-[length:max(14px,calc(15*var(--fx,1px)))] font-bold leading-6 text-[#1d2826]">{s.h}</p>
           {s.rows.map(([label, value], ri) => {
             const key = `${si}-${ri}`;
             return (
-              <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_auto] items-center gap-3 border-b border-[#e0e8e5] px-4 py-2 text-sm last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto]">
-                <span className="text-[#6b7280] max-sm:col-span-2">{label}</span>
+              <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_auto] items-center gap-3 border-b border-[#eee] px-4 py-2 text-[length:max(13px,calc(14*var(--fx,1px)))] font-medium leading-5 last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto]">
+                <span className="font-semibold text-[#778491] max-sm:col-span-2">{label}</span>
                 {value ? (
                   <>
-                    <span className="break-words font-mono text-[13.5px] font-bold text-[#1a1a1a]">{value}</span>
-                    <button type="button" onClick={() => copy(key, value)} aria-label={`Copy ${label}`} className="min-h-8 rounded-full border border-[#e0e8e5] bg-white px-3 text-[12.5px] font-bold text-[#374151] hover:border-[#034f46]/30">
+                    <span className="break-words font-mono text-[13.5px] font-bold text-[#1d2826]">{value}</span>
+                    <button type="button" onClick={() => copy(key, value)} aria-label={`Copy ${label}`} className="min-h-8 rounded-full border border-[#07695c] bg-white px-4 text-[12.5px] font-extrabold text-[#07695c] transition-colors hover:bg-[#ecfffc]">
                       {copied === key ? "Copied" : "Copy"}
                     </button>
                   </>
                 ) : (
                   <>
-                    <span className="italic text-[#6b7280]">Answer this yourself</span>
+                    <span className="italic text-[#778491]">Answer this yourself</span>
                     <span />
                   </>
                 )}

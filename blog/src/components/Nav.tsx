@@ -68,6 +68,16 @@ export function Nav({ archive = false }: { archive?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileGroup, setMobileGroup] = useState<string | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+
+  // Same as the marketing site's bar: translucent and blurred all the time, with
+  // the soft shadow once the page has scrolled under it.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
@@ -87,7 +97,7 @@ export function Nav({ archive = false }: { archive?: boolean }) {
   }
 
   return (
-    <header className={`sticky top-0 z-50 ${archive ? 'bg-white' : 'border-b border-black/5 bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.03)] backdrop-blur-xl backdrop-saturate-[1.8]'}`}>
+    <header className={`sticky top-0 z-50 ${archive ? `bg-white/90 backdrop-blur-xl backdrop-saturate-[1.8] transition-shadow duration-500 ${scrolled ? 'shadow-[0_1px_3px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.03)]' : ''}` : 'border-b border-black/5 bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.03)] backdrop-blur-xl backdrop-saturate-[1.8]'}`}>
       <nav aria-label="Main" className={`flex items-center justify-between gap-4 ${archive ? 'blog-archive-container h-[84px] lg:h-[max(64px,calc(100*var(--fx)))]' : 'mx-auto h-16 max-w-7xl px-6'}`}>
         <a href="/" className="flex-shrink-0" aria-label="Lesser Tax home">
           <img
@@ -144,12 +154,6 @@ export function Nav({ archive = false }: { archive?: boolean }) {
                             <span className="text-xs leading-snug text-muted-foreground">{item.description}</span>
                           </a>
                         ))}
-                        {archive && group.label === 'Resources' && (
-                          <>
-                            <a href={LOGIN} className="block rounded-lg px-3.5 py-2.5 text-sm font-medium hover:bg-primary/5">Login</a>
-                            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="block rounded-lg px-3.5 py-2.5 text-sm font-medium hover:bg-primary/5">Connect on WhatsApp</a>
-                          </>
-                        )}
                       </div>
                     </div>
                   </div>
