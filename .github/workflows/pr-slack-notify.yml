@@ -1,0 +1,84 @@
+name: PR to Slack
+
+# Posts every new pull request to the #pr-review- Slack channel.
+#
+# Setup (once, by a repo admin):
+#   1. Slack: create an Incoming Webhook for #pr-review- (api.slack.com/apps ->
+#      your app -> Incoming Webhooks -> Add New Webhook -> pick #pr-review-).
+#   2. GitHub: Settings -> Secrets and variables -> Actions -> New repository
+#      secret named SLACK_PR_REVIEW_WEBHOOK_URL with that webhook URL.
+#   3. Optional: a repository variable SLACK_PR_REVIEW_MENTION with the Slack
+#      member IDs to tag, e.g. "<@U0CDZFH2AQY>". Defaults to Hashsham.
+#
+# pull_request_target (not pull_request) so PRs opened from forks, such as
+# RamSharanSaurav/lesser-blog, can still read the secret. This job never checks
+# out or runs PR code: it only reads PR metadata, passed in through env vars
+# (never interpolated into the script) to avoid script injection.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Post to #pr-review-
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    # Drafts are announced when they are marked ready for review.
+    if: github.event.pull_request.draft == false
+    steps:
+      - name: Send Slack message
+        env:
+          WEBHOOK: ${{ secrets.SLACK_PR_REVIEW_WEBHOOK_URL }}
+          MENTION: ${{ vars.SLACK_PR_REVIEW_MENTION || '<@U0CDZFH2AQY>' }}
+          ACTION: ${{ github.event.action }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD: ${{ github.event.pull_request.head.label }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_FILES: ${{ github.event.pull_request.changed_files }}
+          PR_ADDS: ${{ github.event.pull_request.additions }}
+          PR_DELS: ${{ github.event.pull_request.deletions }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WEBHOOK}" ]; then
+            echo "::warning::SLACK_PR_REVIEW_WEBHOOK_URL is not set; skipping the Slack post."
+            exit 0
+          fi
+
+          case "$ACTION" in
+            reopened) verb="reopened" ;;
+            ready_for_review) verb="is ready for review" ;;
+            *) verb="opened" ;;
+          esac
+
+          # Slack mrkdwn: escape &, <, > in user-written text.
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          title=$(printf '%s' "$PR_TITLE" | esc)
+          # First 400 characters of the description, if any.
+          summary=$(printf '%s' "${PR_BODY:-}" | tr -d '\r' | head -c 400 | esc)
+          [ "${#PR_BODY}" -gt 400 ] && summary="${summary}..."
+
+          text="${MENTION} PR #${PR_NUMBER} ${verb} by ${PR_AUTHOR}: <${PR_URL}|${title}>"
+          details="*Repo:* ${REPO}  *Branch:* \`${PR_HEAD}\` into \`${PR_BASE}\`  *Changes:* ${PR_FILES} files, +${PR_ADDS} / -${PR_DELS}"
+
+          payload=$(jq -n --arg text "$text" --arg details "$details" --arg summary "$summary" '
+            {
+              text: $text,
+              blocks: (
+                [ {type: "section", text: {type: "mrkdwn", text: $text}},
+                  {type: "context", elements: [{type: "mrkdwn", text: $details}]} ]
+                + (if $summary == "" then [] else
+                    [ {type: "section", text: {type: "mrkdwn", text: ("> " + ($summary | gsub("\n"; "\n> ")))}} ]
+                  end)
+              )
+            }')
+
+          curl -sS --fail-with-body -X POST -H 'Content-Type: application/json' --data "$payload" "$WEBHOOK"
+          echo
