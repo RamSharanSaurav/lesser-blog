@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SITE_URL, createBuildPage, sitemapUrls, sitemapXml } from './lib/pages.mjs'
+import { postToMarkdown } from './lib/markdown.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -52,7 +53,9 @@ for (const item of posts) {
   const outDir = path.join(dist, item.slug)
   fs.mkdirSync(outDir, { recursive: true })
   fs.writeFileSync(path.join(outDir, 'index.html'), buildPage(route, { route, post, more }))
-  console.log(`prerendered ${route}`)
+  // Plain-text twin at /blog/<slug>.md for AI answer engines.
+  fs.writeFileSync(path.join(dist, `${item.slug}.md`), postToMarkdown(post))
+  console.log(`prerendered ${route} (+ .md)`)
 }
 
 // Watch pages (/videos/:slug) â€” video is the PRIMARY content of these URLs,

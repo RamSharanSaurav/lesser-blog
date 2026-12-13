@@ -27,6 +27,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createBuildPage, sitemapUrls, sitemapXml, writeFileAtomic } from './lib/pages.mjs'
+import { postToMarkdown } from './lib/markdown.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const servedByServer = path.resolve(root, '..', 'dist', 'public', 'blog')
@@ -88,6 +89,8 @@ function removePost(s) {
   const file = path.join(dir, 'index.html')
   if (!dir.startsWith(dist + path.sep) || !fs.existsSync(file)) return false
   fs.rmSync(file)
+  // Its Markdown twin goes with it.
+  fs.rmSync(path.join(dist, `${s}.md`), { force: true })
   // Drop the folder only if nothing else is in it.
   if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir)
   console.log(`removed /${s}`)
@@ -99,7 +102,8 @@ function renderPost(s) {
     if (!post) return false
     const route = `/${s}`
     writeFileAtomic(path.join(dist, s, 'index.html'), buildPage(route, { route, post, more }))
-    console.log(`rendered ${route}`)
+    writeFileAtomic(path.join(dist, `${s}.md`), postToMarkdown(post))
+    console.log(`rendered ${route} (+ .md)`)
     return true
   })
 }

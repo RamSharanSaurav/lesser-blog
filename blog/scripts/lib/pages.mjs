@@ -25,7 +25,11 @@ export function createBuildPage({ template, render }) {
     const rendered = render(route, data)
     const hoisted = rendered.html.match(HOISTABLES)?.[0] ?? ''
     const html = rendered.html.slice(hoisted.length)
-    const head = [rendered.head, hoisted.replace(/></g, '>\n    <')].filter(Boolean).join('\n    ')
+    // Articles point AI crawlers at their plain-text twin (see lib/markdown.mjs).
+    const alternate = data?.post?.slug
+      ? `<link rel="alternate" type="text/markdown" href="${SITE_URL}/${data.post.slug}.md" />`
+      : ''
+    const head = [rendered.head, hoisted.replace(/></g, '>\n    <'), alternate].filter(Boolean).join('\n    ')
     // JSON-encode initial data safely for an inline <script> (no </script> breakout)
     const json = JSON.stringify(data).replace(/</g, '\\u003c')
     return (
