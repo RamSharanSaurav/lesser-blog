@@ -277,7 +277,7 @@ const ASK: Record<string, { q: string; kicker: string; big: string; answer: stri
     q: 'Is Tatkaal worth $125 for me?',
     kicker: 'The queue you are buying',
     big: '5 days',
-    answer: 'vs 30 working days normal. Worth it only if a flight depends on it and your police record is clean — lost passports are excluded.',
+    answer: 'vs 30 working days normal. Worth it only if a flight depends on it and your police record is clean. Lost passports are excluded.',
   },
   rsu: {
     q: 'Why did my RSU refund shrink?',
