@@ -101,7 +101,8 @@ function staticOptions(): Parameters<typeof express.static>[1] {
       if (/[\\/]assets[\\/]/.test(filePath) || /[\\/]webinar-assets[\\/].*-[0-9a-f]{8}(-\d+)?\.(webp|jpg)$/.test(filePath)) {
         // Hashed bundles, and webinar images whose file names carry a content hash: never change under that name.
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-      } else if (filePath.endsWith(".html")) {
+      } else if (filePath.endsWith(".html") || filePath.endsWith(".md")) {
+        // .md: the blog's plain-text post copies, refreshed on every publish.
         res.setHeader("Cache-Control", "no-cache");
       } else {
         res.setHeader("Cache-Control", "public, max-age=86400");
