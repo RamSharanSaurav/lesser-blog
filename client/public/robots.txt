@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /blog/studio
+# The app (sign-up, login, dashboards) is not content. Blog CTAs link to
+# /app/auth/sign-up with utm/pf parameters, which Google flagged as duplicates.
+Disallow: /app/
 
 # One sitemap for the whole site (marketing pages + every blog post), built per
 # request by server/sitemap.ts. The video sitemap stays separate: it carries
