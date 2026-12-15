@@ -90,7 +90,7 @@ export function computePlan(i: PlanInput): Plan {
 export function planSentence(p: Plan): string {
   const c = CONSULATES[p.consulate]
   const caseLabel = { normal: 'standard re-issue', tatkaal: 'Tatkaal re-issue', lost: 'lost/damaged re-issue', minor: "minor's renewal" }[p.caseType]
-  let s = `${p.name ? p.name + "'s" : 'Your'} plan — ${c.label}${c.note ? ` (${c.note})` : ''}, ${caseLabel}, ${p.booklet}-page booklet: $${p.govt} government fee + $${FEES.icwf} ICWF + $${FEES.vfs} VFS${p.tatkaal ? ` + $${p.tatkaal} Tatkaal surcharge` : ''} = $${p.total} total. Plan ~${p.weeks} weeks door to door${p.pvRisk ? ' (police verification likely adds ~30 days)' : ''}`
+  let s = `${p.name ? p.name + "'s" : 'Your'} plan for ${c.label}${c.note ? ` (${c.note})` : ''}, ${caseLabel}, ${p.booklet}-page booklet: $${p.govt} government fee + $${FEES.icwf} ICWF + $${FEES.vfs} VFS${p.tatkaal ? ` + $${p.tatkaal} Tatkaal surcharge` : ''} = $${p.total} total. Plan ~${p.weeks} weeks door to door${p.pvRisk ? ' (police verification likely adds ~30 days)' : ''}`
   if (p.tripLabel && p.applyByLabel) s += `; for a ${p.tripLabel} trip, apply by ${p.applyByLabel}`
   return s + '.'
 }

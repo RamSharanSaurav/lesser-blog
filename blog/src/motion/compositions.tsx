@@ -167,7 +167,7 @@ export function RenewalTimeline({ plan }: { plan: Plan }) {
                 padding: `${8 * u}px ${22 * u}px`,
               }}
             >
-              ⚠ police verification likely — adds ~30 days
+              ⚠ police verification likely: adds ~30 days
             </div>
           )}
         </FadeUp>
@@ -262,10 +262,10 @@ export function NumberStory({ kicker, big, answer }: NumberStoryProps) {
 export const EXPLAINER_DURATION = 16 * FPS
 
 const EXPLAINER_STEPS = [
-  { at: 0.06, label: 'apply online', cap: 'Day 0 — Passport Seva form, Tatkaal selected. Forms expire in 180 days.' },
-  { at: 0.32, label: 'VFS packet', cap: 'Day 2-4 — packet lands at VFS. This is where holds happen.' },
-  { at: 0.62, label: '5 working days', cap: 'Day 5-11 — the consulate prints in 5 working days if your PVR is clear.' },
-  { at: 0.88, label: 'courier back', cap: 'Day 12-15 — courier back. ~2-3 weeks door to door, $271 all-in (36-page).' },
+  { at: 0.06, label: 'apply online', cap: 'Day 0: Passport Seva form, Tatkaal selected. Forms expire in 180 days.' },
+  { at: 0.32, label: 'VFS packet', cap: 'Day 2-4: packet lands at VFS. This is where holds happen.' },
+  { at: 0.62, label: '5 working days', cap: 'Day 5-11: the consulate prints in 5 working days if your PVR is clear.' },
+  { at: 0.88, label: 'courier back', cap: 'Day 12-15: courier back. ~2-3 weeks door to door, $271 all-in (36-page).' },
 ]
 
 export function TatkaalExplainer() {

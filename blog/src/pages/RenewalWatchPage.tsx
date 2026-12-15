@@ -44,7 +44,7 @@ export function RenewalWatchPage() {
   const cons = CONSULATES[key.consulate]
   const video = RENEWAL_VIDEOS[comboId]
   const canonical = `${SITE}/r/${comboId}`
-  const title = `${cons.label} · ${caseLabel(key.caseType)} — your renewal timeline`
+  const title = `${cons.label} · ${caseLabel(key.caseType)}: your renewal timeline`
   const description = planSentence(plan)
 
   const jsonLd = video && {
@@ -56,13 +56,13 @@ export function RenewalWatchPage() {
     uploadDate: video.uploadDate,
     duration: video.duration,
     contentUrl: video.mp4,
-    publisher: { '@type': 'Organization', name: 'Lesser', logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` } },
+    publisher: { '@type': 'Organization', name: 'Lesser Tax', logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` } },
   }
 
   return (
     <main className="mx-auto w-full max-w-[560px] px-4 pt-10 font-sans sm:px-6">
       <Helmet>
-        <title>{`${title} — Lesser`}</title>
+        <title>{`${title} | Lesser Tax`}</title>
         <meta name="description" content={description} />
         {/* Share landing page, not an SEO target. */}
         <meta name="robots" content="noindex,follow" />

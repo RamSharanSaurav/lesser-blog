@@ -14,7 +14,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError
           <h1 className="text-3xl font-bold text-foreground">Something went wrong</h1>
           <p className="mt-3 text-muted-foreground">
             Please refresh the page. If it keeps happening, a recently published post may have missing
-            content — check it in the Studio.
+            content. Check it in the Studio.
           </p>
         </main>
       )
