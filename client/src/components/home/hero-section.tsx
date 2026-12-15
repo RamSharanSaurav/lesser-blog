@@ -34,15 +34,14 @@ export function HeroSection() {
               data-testid="text-hero-heading"
             >
               Tax Filing and Planning <br className="hidden lg:block" />
-              for <span className="text-[#28a291] sm:whitespace-nowrap">business owners</span>
+              for <span className="text-[#28a291] sm:whitespace-nowrap">NRIs in the U.S.</span>
             </h1>
             <p
               className="hero-fade-up text-[16px] font-medium leading-[max(20px,calc(30*var(--fx)))] text-[#1d2826] sm:text-[length:max(16px,calc(18*var(--fx)))] sm:leading-[max(23px,calc(36*var(--fx)))] lg:max-w-[calc(734*var(--fx))]"
               data-testid="text-hero-subheading"
             >
-              File your taxes and explore strategies to take control of your financial future.
-              <br className="hidden sm:block" /> Expert CPAs. Modern software. Audit Guarantee. Faster
-              Response.
+              Individual returns from CPAs who know U.S. and Indian tax rules.
+              <br className="hidden sm:block" /> Modern software. Audit Guarantee. Faster Response.
             </p>
           </div>
           <TalkToExpertButton className="hero-fade-up" testId="button-hero-cta" />

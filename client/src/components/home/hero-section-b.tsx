@@ -31,14 +31,14 @@ export function HeroSectionB() {
             className={`hero-fade-up ${H1} max-w-[calc(1260*var(--fx))] text-[#1d2826]`}
             data-testid="text-hero-heading-b"
           >
-            Tax Filing and Planning for <span className="text-[#28a291] sm:block">business owners</span>
+            Tax Filing and Planning for <span className="text-[#28a291] sm:block">NRIs in the U.S.</span>
           </p>
           <p
             className="hero-fade-up text-[16px] font-bold leading-8 text-[#1d2826]"
             data-testid="text-hero-subheading-b"
           >
-            File your taxes and explore strategies to take control of your financial future. Expert CPAs.
-            Modern software. Audit Guarantee. Faster Response.
+            Individual returns from CPAs who know U.S. and Indian tax rules. Modern software.
+            Audit Guarantee. Faster Response.
           </p>
         </div>
         <div className="relative mt-[clamp(32px,3.1vw,60px)] flex justify-center">
