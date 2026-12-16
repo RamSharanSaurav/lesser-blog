@@ -1,8 +1,8 @@
 // Website pop-ups (spec: "Lesser Tax website pop-ups" artifact). One pop-up per
-// page, never on page load: each waits for exit intent (desktop), a scroll
-// share, or an action such as a passport form download. Pages that offer the
-// same thing share a group (shared/popup-groups.ts), and a group shows once per
-// visit.
+// page, never on page load: each waits for a short stay on the page (desktop),
+// a scroll share, or an action such as a passport form download. Pages that
+// offer the same thing share a group (shared/popup-groups.ts), and a group
+// shows once per visit.
 //
 // Client-only: nothing renders until a trigger fires in the browser, so the
 // prerendered HTML and hydration are unchanged.
@@ -25,7 +25,11 @@ import { POPUP_LEAD_PATH, type PopupLead } from "@shared/popup-leads";
 import { loadIdentity } from "@/lib/newsletter-client";
 import { DISPLAY, IMG, SIGNUP_URL } from "@/components/home/home-ui";
 
-type Trigger = "exit" | "action" | number;
+/** "wait": the visitor has stayed on the page for DWELL_MS. A number is a scroll share (0 to 1). */
+type Trigger = "wait" | "action" | number;
+
+/** How long a visitor must stay on a page (tab in view) before a "wait" pop-up opens. */
+const DWELL_MS = 5000;
 
 interface PopupDef {
   id: string;
@@ -65,20 +69,20 @@ function onLesserWeekly() {
 }
 
 const POPUPS: PopupDef[] = [
-  { id: "home", group: "cpa", match: (p) => p === "/", desktop: "exit", phone: 0.25, signup: true },
-  { id: "marketplace", group: "cpa", match: (p) => p === "/marketplace", desktop: "exit", phone: 0.25, signup: true },
+  { id: "home", group: "cpa", match: (p) => p === "/", desktop: "wait", phone: 0.25, signup: true },
+  { id: "marketplace", group: "cpa", match: (p) => p === "/marketplace", desktop: "wait", phone: 0.25, signup: true },
   { id: "nris", group: "news", match: (p) => p === "/nris", desktop: 0.25, phone: 0.25, skip: onLesserWeekly },
   {
     id: "business",
     group: "biz",
     match: (p) => /^\/business(\/partnerships|\/realestate)?$/.test(p),
-    desktop: "exit",
+    desktop: "wait",
     phone: 0.25,
     signup: true,
     skip: () => !businessSeason(),
   },
   { id: "offers", group: "offer", match: (p) => /^\/offers\/[a-z]+$/.test(p), desktop: 0.2, phone: 0.2, signup: true },
-  { id: "tools", group: "tools", match: (p) => p === "/tools", desktop: "exit", phone: 0.25 },
+  { id: "tools", group: "tools", match: (p) => p === "/tools", desktop: "wait", phone: 0.25 },
   {
     id: "passport",
     group: "passport",
@@ -166,9 +170,32 @@ export default function SitePopups() {
         if (typeof trigger === "number" && scrolledShare() >= trigger) fire();
       });
     };
-    // Exit intent: the pointer leaves through the top edge, toward the tabs or close button.
-    const onMouseOut = (e: MouseEvent) => {
-      if (!e.relatedTarget && e.clientY <= 0) fire();
+    // Stay-on-page: DWELL_MS of the tab being in view. The clock pauses while the tab is
+    // hidden, so a page left in the background never pops up on its own. If another dialog
+    // is open when the time is up, it tries again every second.
+    let timer = 0;
+    let remaining = DWELL_MS;
+    let startedAt = 0;
+    const startClock = () => {
+      if (timer || fired || document.hidden) return;
+      startedAt = Date.now();
+      timer = window.setTimeout(onTime, remaining);
+    };
+    const onTime = () => {
+      timer = 0;
+      remaining = 1000;
+      fire();
+      if (!fired) startClock();
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (!timer) return;
+        window.clearTimeout(timer);
+        timer = 0;
+        remaining = Math.max(0, remaining - (Date.now() - startedAt));
+      } else {
+        startClock();
+      }
     };
     const onAction = (e: Event) => {
       const detail = (e as CustomEvent<PopupActionDetail>).detail;
@@ -177,14 +204,17 @@ export default function SitePopups() {
 
     function cleanup() {
       window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("mouseout", onMouseOut);
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (timer) window.clearTimeout(timer);
       window.removeEventListener(POPUP_ACTION_EVENT, onAction);
       if (frame) window.cancelAnimationFrame(frame);
     }
 
     if (typeof trigger === "number") window.addEventListener("scroll", onScroll, { passive: true });
-    else if (trigger === "exit") document.addEventListener("mouseout", onMouseOut);
-    else window.addEventListener(POPUP_ACTION_EVENT, onAction);
+    else if (trigger === "wait") {
+      document.addEventListener("visibilitychange", onVisibility);
+      startClock();
+    } else window.addEventListener(POPUP_ACTION_EVENT, onAction);
     return () => {
       gone = true;
       cleanup();
