@@ -9,7 +9,7 @@ const WIDGET_SRC = `https://widget.intercom.io/widget/${APP_ID}`
 // The widget is loaded early so it is booted when the composer opens. The script
 // is async and layout-stable, so LCP/CLS are unaffected.
 const LOAD_DELAY_MS = 1_000
-const AUTO_OPEN_DELAY_MS = 5_000
+const AUTO_OPEN_DELAY_MS = 30_000
 
 
 type IntercomFn = ((command: string, ...args: unknown[]) => void) & {
@@ -64,7 +64,7 @@ export interface PostContext {
 /**
  * Blog-post Messenger:
  * - loads the widget 1s after the post renders (launcher appears)
- * - at 5s, opens the composer with "I'm reading <title> and I have a question: "
+ * - at 30s, opens the composer with "I'm reading <title> and I have a question: "
  *   typed in. Nothing is sent: the reader finishes the sentence and presses
  *   send, and Intercom only creates a conversation then.
  * - opens on every post the reader opens, each visit, not once per visitor.
