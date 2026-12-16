@@ -5,6 +5,7 @@ import { insertSignupSchema, insertBusinessSignupSchema } from "@shared/schema";
 import { appendSignupToSheet, appendBusinessSignupToSheet } from "./google-sheets";
 import { registerNewsletterRoutes } from "./newsletter";
 import { registerNewsletterSignupRoutes } from "./newsletters";
+import { registerPopupLeadRoutes } from "./popup-leads";
 import { registerTickerQuoteRoutes } from "./ticker-quote";
 import { registerTickerPopularRoutes } from "./ticker-popular";
 
@@ -15,6 +16,7 @@ export async function registerRoutes(
 
   registerNewsletterRoutes(app);
   registerNewsletterSignupRoutes(app);
+  registerPopupLeadRoutes(app);
   registerTickerQuoteRoutes(app);
   registerTickerPopularRoutes(app);
 

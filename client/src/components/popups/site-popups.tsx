@@ -21,6 +21,7 @@ import {
   type PopupAction,
   type PopupGroup,
 } from "@shared/popup-groups";
+import { POPUP_LEAD_PATH, type PopupLead } from "@shared/popup-leads";
 import { loadIdentity } from "@/lib/newsletter-client";
 import { DISPLAY, IMG, SIGNUP_URL } from "@/components/home/home-ui";
 
@@ -202,6 +203,29 @@ export default function SitePopups() {
   return createPortal(<PopupBody def={open} path={path} label={label} onClose={close} onActed={acted} />, document.body);
 }
 
+/**
+ * Saves what the visitor typed as a lead (admin Leads > Website pop-ups). Waits
+ * a moment so the request is on its way before the page changes, but never fails
+ * the visitor's next step: sign-up opens whatever happens here.
+ */
+async function saveLead(lead: PopupLead): Promise<void> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), 2500);
+  try {
+    await fetch(POPUP_LEAD_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...lead, pagePath: window.location.pathname }),
+      keepalive: true,
+      signal: ctl.signal,
+    });
+  } catch {
+    // Offline, blocked or slow: the lead is lost, the visitor's step is not.
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 function goToSignup(source: string, email: string, extra: { firstName?: string; detail?: string } = {}) {
   rememberSignupPrefill({ email, source, ...extra });
   window.location.href = `${SIGNUP_URL}?utm_source=website&utm_medium=popup&utm_campaign=${encodeURIComponent(source)}`;
@@ -218,8 +242,9 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             askName
             button="Talk to an expert"
             fine="No payment required."
-            onSubmit={(email, firstName) => {
+            onSubmit={async (email, firstName, _c, trap) => {
               onActed();
+              await saveLead({ email, popup: "home", firstName, lsr_trap: trap });
               goToSignup("home", email, { firstName });
             }}
           />
@@ -234,8 +259,9 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             choices={{ label: "Service", options: ["US tax filing", "India tax filing", "Business taxes"] }}
             button="Get started"
             fine="Free to sign up."
-            onSubmit={(email, _n, choice) => {
+            onSubmit={async (email, _n, choice, trap) => {
               onActed(choice);
+              await saveLead({ email, popup: "marketplace", choice, lsr_trap: trap });
               goToSignup("marketplace", email, { detail: choice });
             }}
           />
@@ -262,8 +288,9 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             placeholder="you@company.com"
             button="Start my return"
             trust={["48hr turnaround", "CPA-reviewed", "Review before you pay"]}
-            onSubmit={(email, _n, choice) => {
+            onSubmit={async (email, _n, choice, trap) => {
               onActed(choice);
+              await saveLead({ email, popup: "business", choice, lsr_trap: trap });
               goToSignup("business", email, { detail: choice });
             }}
           />
@@ -286,8 +313,9 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             button="Claim my offer"
             inline
             fine="Expert CPAs. Modern software. Audit Guarantee."
-            onSubmit={(email) => {
+            onSubmit={async (email, _n, _c, trap) => {
               onActed(slug);
+              await saveLead({ email, popup: "offers", choice: slug, lsr_trap: trap });
               goToSignup(`offer-${slug}`, email);
             }}
           />
@@ -513,17 +541,25 @@ function SignupForm(props: {
   trust?: string[];
   inline?: boolean;
   dark?: boolean;
-  onSubmit: (email: string, firstName: string, choice?: string) => void;
+  onSubmit: (email: string, firstName: string, choice?: string, trap?: string) => void | Promise<void>;
 }) {
   const { title, intro, button, fine, askName, emailLabel = "Email", placeholder = "you@email.com", choices, trust, inline, dark } = props;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [choice, setChoice] = useState(choices ? choices.options[choices.start ?? 0] : undefined);
   const [error, setError] = useState("");
-  const submit = (e: FormEvent) => {
+  const [trap, setTrap] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email address.");
-    props.onSubmit(email.trim().toLowerCase(), name.trim(), choice);
+    setBusy(true);
+    try {
+      await props.onSubmit(email.trim().toLowerCase(), name.trim(), choice, trap);
+    } finally {
+      setBusy(false);
+    }
   };
   const label = `mb-1.5 block text-[14px] font-bold ${dark ? "text-white" : ""}`;
   return (
@@ -571,7 +607,18 @@ function SignupForm(props: {
             setError("");
           }}
         />
-        <button type="submit" className={`${dark ? BTN_ON_DARK : BTN} ${inline ? "" : "w-full"}`}>
+        {/* Honeypot for form bots, as on the NRI checklist form. */}
+        <input
+          type="text"
+          name="lsr_trap"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="absolute -left-[9999px] h-px w-px opacity-0"
+          value={trap}
+          onChange={(e) => setTrap(e.target.value)}
+        />
+        <button type="submit" disabled={busy} className={`${dark ? BTN_ON_DARK : BTN} ${inline ? "" : "w-full"}`}>
           {button} <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -603,6 +650,8 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
     if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email address.");
     setStatus("sending");
     setError("");
+    // The lead is kept whether or not the checklist email goes out.
+    void saveLead({ email: email.trim().toLowerCase(), popup: "nris", lsr_trap: trap });
     try {
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
