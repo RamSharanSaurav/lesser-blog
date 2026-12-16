@@ -638,11 +638,12 @@ function SignupForm(props: {
   );
 }
 
-/** NRIs page: emails the NRI checklist PDF and joins Lesser Weekly (same API as the blog's gate). */
+/** NRIs page: joins Lesser Weekly through the same Kit sign-up the site's newsletter forms use (no PDF is sent: none is signed off yet). */
 function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (detail?: string) => void }) {
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(e: FormEvent) {
@@ -650,21 +651,23 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
     if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email address.");
     setStatus("sending");
     setError("");
-    // The lead is kept whether or not the checklist email goes out.
+    // The lead is kept whether or not the newsletter sign-up goes through.
     void saveLead({ email: email.trim().toLowerCase(), popup: "nris", lsr_trap: trap });
     try {
-      const res = await fetch("/api/newsletter/subscribe", {
+      const res = await fetch("/api/newsletters/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), offer: "nri-checklist", slug: "nris", lsr_trap: trap }),
+        body: JSON.stringify({ email: email.trim(), lsr_trap: trap }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? "We could not send it just now. Please try again.");
+        setError(body?.error ?? "We could not sign you up just now. Please try again.");
         setStatus("idle");
         return;
       }
-      onActed("nri-checklist");
+      const ok = (await res.json().catch(() => null)) as { status?: string } | null;
+      setConfirmed(ok?.status === "confirmed");
+      onActed("nri-newsletter");
       try {
         localStorage.setItem(GATE_UNLOCK_KEY, "1"); // blog posts stay open for subscribers
       } catch {
@@ -680,20 +683,24 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
   return (
     <CardShell
       onClose={onClose}
-      art={<DocArt title="NRI US tax checklist" lines={["FBAR for Indian accounts", "FATCA, Form 8938", "India income and TDS", "Foreign tax credit"]} />}
+      art={<DocArt title="NRI US tax, week by week" lines={["FBAR for Indian accounts", "FATCA, Form 8938", "India income and TDS", "Foreign tax credit"]} />}
     >
       {status === "done" ? (
         <>
           <Title>Check your inbox</Title>
-          <Intro>Your NRI US tax checklist is on its way to {email.trim()}.</Intro>
+          <Intro>
+            {confirmed
+              ? `You are subscribed to Lesser Weekly at ${email.trim()}.`
+              : `We sent a confirmation to ${email.trim()}. Confirm it to start getting Lesser Weekly.`}
+          </Intro>
           <button type="button" className={BTN} onClick={onClose}>
             Back to the page
           </button>
         </>
       ) : (
         <form onSubmit={submit} noValidate>
-          <Title>Free NRI US tax checklist</Title>
-          <Intro>What to report, which forms to file and by when. Sent to your inbox as a PDF.</Intro>
+          <Title>NRI US tax, in plain English</Title>
+          <Intro>What to report, which forms to file and by when, in our free weekly email for NRIs.</Intro>
           <div className="flex flex-col gap-2.5 md:flex-row">
             <input
               type="email"
@@ -720,12 +727,12 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
               onChange={(e) => setTrap(e.target.value)}
             />
             <button type="submit" className={BTN} disabled={status === "sending"}>
-              {status === "sending" ? "Sending..." : "Email me the checklist"} <ArrowRight className="h-4 w-4" aria-hidden />
+              {status === "sending" ? "Subscribing..." : "Subscribe"} <ArrowRight className="h-4 w-4" aria-hidden />
             </button>
           </div>
           {error && <p role="alert" className="m-0 mt-2 text-[14px] font-semibold text-[#b42318]">{error}</p>}
           <small className="mt-3 block text-[13px] leading-5 text-[#6b7673]">
-            You will also get Lesser Weekly. Unsubscribe any time. See our <a href="/privacy" className="text-[#07695c]">privacy policy</a>.
+            Free, and you can unsubscribe any time. See our <a href="/privacy" className="text-[#07695c]">privacy policy</a>.
           </small>
         </form>
       )}
