@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isGateOpen } from './lead-magnets'
+import { INTERCOM_CONTACT_PATH } from '../../../shared/intercom-contact'
 
 // Lesser workspace. The app_id is public — it only identifies which
 // workspace's Messenger to load; all data access happens server-side.
@@ -62,6 +63,33 @@ export interface PostContext {
   category?: string
 }
 
+export interface AskContact {
+  name?: string
+  email?: string
+}
+
+/** Wait for Intercom to create the chat (and so the lead) before saving the email. */
+const CONTACT_SAVE_DELAY_MS = 3_000
+
+function saveEmail(email: string, name?: string, retries = 1): void {
+  const getId = window.Intercom as unknown as ((cmd: string) => unknown) | undefined
+  const visitorId = getId?.('getVisitorId')
+  if (typeof visitorId !== 'string' || !visitorId) return
+  fetch(INTERCOM_CONTACT_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ visitorId, email, ...(name ? { name } : {}) }),
+  })
+    .then((res) => {
+      if (!res.ok && res.status >= 500 && retries > 0) {
+        window.setTimeout(() => saveEmail(email, name, retries - 1), 5_000)
+      }
+    })
+    .catch(() => {
+      // The question is already sent; only the email copy of the reply is lost.
+    })
+}
+
 function askDismissed(): boolean {
   try {
     return sessionStorage.getItem(ASK_DISMISSED_KEY) === '1'
@@ -118,12 +146,20 @@ export function useIntercomForPost(post: PostContext | null) {
     }
   }, [])
 
-  /** Sends the reader's own words as the first message and opens the Messenger. */
-  const sendQuestion = useCallback((text: string) => {
+  /**
+   * Sends the reader's own words as the first message and opens the Messenger.
+   * A name is set on the contact from the page; an email goes through our server
+   * (server/intercom-contact.ts) once the chat exists, so the reply reaches their inbox.
+   */
+  const sendQuestion = useCallback((text: string, contact: AskContact = {}) => {
     const question = text.trim()
-    if (!question) return
-    window.Intercom?.('startConversation', question)
+    if (!question || !window.Intercom) return
+    const name = contact.name?.trim()
+    const email = contact.email?.trim()
+    if (name) window.Intercom('update', { name })
+    window.Intercom('startConversation', question)
     setAskOpen(false)
+    if (email) window.setTimeout(() => saveEmail(email, name), CONTACT_SAVE_DELAY_MS)
   }, [])
 
   return { askOpen, closeAsk, sendQuestion }

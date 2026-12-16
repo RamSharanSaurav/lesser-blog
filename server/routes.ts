@@ -6,6 +6,7 @@ import { appendSignupToSheet, appendBusinessSignupToSheet } from "./google-sheet
 import { registerNewsletterRoutes } from "./newsletter";
 import { registerNewsletterSignupRoutes } from "./newsletters";
 import { registerPopupLeadRoutes } from "./popup-leads";
+import { registerIntercomContactRoutes } from "./intercom-contact";
 import { registerTickerQuoteRoutes } from "./ticker-quote";
 import { registerTickerPopularRoutes } from "./ticker-popular";
 
@@ -17,6 +18,7 @@ export async function registerRoutes(
   registerNewsletterRoutes(app);
   registerNewsletterSignupRoutes(app);
   registerPopupLeadRoutes(app);
+  registerIntercomContactRoutes(app);
   registerTickerQuoteRoutes(app);
   registerTickerPopularRoutes(app);
 
