@@ -13,6 +13,7 @@ import { useLocation } from "wouter";
 import { ArrowRight, Check, X } from "lucide-react";
 import {
   POPUP_ACTION_EVENT,
+  type PopupActionDetail,
   markPopupDone,
   markPopupSeen,
   popupGroupState,
@@ -32,6 +33,8 @@ interface PopupDef {
   desktop: Trigger;
   phone: Trigger;
   action?: PopupAction;
+  /** A sign-up offer: stays quiet for visitors who are already signed in. */
+  signup?: boolean;
   /** Extra reason to stay quiet, e.g. already subscribed or out of season. */
   skip?: () => boolean;
 }
@@ -61,8 +64,8 @@ function onLesserWeekly() {
 }
 
 const POPUPS: PopupDef[] = [
-  { id: "home", group: "cpa", match: (p) => p === "/", desktop: "exit", phone: 0.25 },
-  { id: "marketplace", group: "cpa", match: (p) => p === "/marketplace", desktop: "exit", phone: 0.25 },
+  { id: "home", group: "cpa", match: (p) => p === "/", desktop: "exit", phone: 0.25, signup: true },
+  { id: "marketplace", group: "cpa", match: (p) => p === "/marketplace", desktop: "exit", phone: 0.25, signup: true },
   { id: "nris", group: "news", match: (p) => p === "/nris", desktop: 0.25, phone: 0.25, skip: onLesserWeekly },
   {
     id: "business",
@@ -70,9 +73,10 @@ const POPUPS: PopupDef[] = [
     match: (p) => /^\/business(\/partnerships|\/realestate)?$/.test(p),
     desktop: "exit",
     phone: 0.25,
+    signup: true,
     skip: () => !businessSeason(),
   },
-  { id: "offers", group: "offer", match: (p) => /^\/offers\/[a-z]+$/.test(p), desktop: 0.2, phone: 0.2 },
+  { id: "offers", group: "offer", match: (p) => /^\/offers\/[a-z]+$/.test(p), desktop: 0.2, phone: 0.2, signup: true },
   { id: "tools", group: "tools", match: (p) => p === "/tools", desktop: "exit", phone: 0.25 },
   {
     id: "passport",
@@ -81,6 +85,7 @@ const POPUPS: PopupDef[] = [
     desktop: "action",
     phone: "action",
     action: "passport-download",
+    signup: true,
   },
 ];
 
@@ -89,6 +94,26 @@ function capture(event: string, props: Record<string, unknown>) {
     window.posthog?.capture(event, { ...props, page: window.location.pathname });
   } catch {
     // Analytics never gets in the way.
+  }
+}
+
+/**
+ * Is this visitor signed in? The session cookie is httpOnly, so ask the app
+ * (same origin: nginx serves it under /app). Anything but a clear yes counts as
+ * "not signed in", so a slow or missing app never costs a pop-up.
+ */
+async function isSignedIn(): Promise<boolean> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), 2500);
+  try {
+    const res = await fetch("/app/api/auth/me", { credentials: "same-origin", cache: "no-store", signal: ctl.signal });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { user?: unknown } | null;
+    return Boolean(body?.user);
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -101,9 +126,11 @@ function scrolledShare() {
 export default function SitePopups() {
   const [path] = useLocation();
   const [open, setOpen] = useState<PopupDef | null>(null);
+  const [label, setLabel] = useState<string | undefined>();
 
   useEffect(() => {
     setOpen(null);
+    let gone = false;
     const def = POPUPS.find((p) => p.match(path));
     if (!def || popupGroupState(def.group) || def.skip?.()) return;
 
@@ -112,16 +139,22 @@ export default function SitePopups() {
     let fired = false;
     let frame = 0;
 
-    const fire = () => {
+    const fire = (what?: string) => {
       if (fired) return;
       // Another dialog is open (a menu, the blog gate, a booking widget): try again later.
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       fired = true;
       cleanup();
-      if (popupGroupState(def.group)) return; // shown on another tab of this visit meanwhile
-      markPopupSeen(def.group);
-      setOpen(def);
-      capture("popup_shown", { popup: def.id, group: def.group, trigger: String(trigger) });
+      void (async () => {
+        if (def.signup && (await isSignedIn())) return;
+        // The visitor may have moved on, or another tab or dialog taken the slot, meanwhile.
+        if (gone || popupGroupState(def.group)) return;
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        markPopupSeen(def.group);
+        setLabel(what);
+        setOpen(def);
+        capture("popup_shown", { popup: def.id, group: def.group, trigger: String(trigger) });
+      })();
     };
 
     // Only a real scroll counts, so nothing opens on load even on a short page.
@@ -137,7 +170,8 @@ export default function SitePopups() {
       if (!e.relatedTarget && e.clientY <= 0) fire();
     };
     const onAction = (e: Event) => {
-      if ((e as CustomEvent).detail === def.action) fire();
+      const detail = (e as CustomEvent<PopupActionDetail>).detail;
+      if (detail?.action === def.action) fire(detail.label);
     };
 
     function cleanup() {
@@ -150,7 +184,10 @@ export default function SitePopups() {
     if (typeof trigger === "number") window.addEventListener("scroll", onScroll, { passive: true });
     else if (trigger === "exit") document.addEventListener("mouseout", onMouseOut);
     else window.addEventListener(POPUP_ACTION_EVENT, onAction);
-    return cleanup;
+    return () => {
+      gone = true;
+      cleanup();
+    };
   }, [path]);
 
   if (!open) return null;
@@ -162,7 +199,7 @@ export default function SitePopups() {
     markPopupDone(open.group);
     capture("popup_submitted", { popup: open.id, group: open.group, detail });
   };
-  return createPortal(<PopupBody def={open} path={path} onClose={close} onActed={acted} />, document.body);
+  return createPortal(<PopupBody def={open} path={path} label={label} onClose={close} onActed={acted} />, document.body);
 }
 
 function goToSignup(source: string, email: string, extra: { firstName?: string; detail?: string } = {}) {
@@ -170,7 +207,7 @@ function goToSignup(source: string, email: string, extra: { firstName?: string; 
   window.location.href = `${SIGNUP_URL}?utm_source=website&utm_medium=popup&utm_campaign=${encodeURIComponent(source)}`;
 }
 
-function PopupBody({ def, path, onClose, onActed }: { def: PopupDef; path: string; onClose: () => void; onActed: (detail?: string) => void }) {
+function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path: string; label?: string; onClose: () => void; onActed: (detail?: string) => void }) {
   switch (def.id) {
     case "home":
       return (
@@ -284,9 +321,9 @@ function PopupBody({ def, path, onClose, onActed }: { def: PopupDef; path: strin
       );
     case "passport":
       return (
-        <CardShell onClose={onClose} art={<DocArt title="Your passport form" lines={["Downloaded, filled"]} />}>
+        <CardShell onClose={onClose} art={<DocArt title={label ?? "Your passport form"} lines={["Downloaded, filled"]} />}>
           <Title>Want us to handle the renewal?</Title>
-          <Intro>Lesser Tax fills every form, checks your packet before you mail it, and tracks it home.</Intro>
+          <Intro>Guided application, document checklist and live tracking. Most users finish in about 10 minutes.</Intro>
           <div className="flex flex-col gap-2.5 md:flex-row">
             <button
               type="button"

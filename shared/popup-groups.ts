@@ -54,9 +54,15 @@ export function markPopupDone(group: PopupGroup) {
 export type PopupAction = "passport-download" | "tool-report";
 export const POPUP_ACTION_EVENT = "lesser:popup-action";
 
-export function firePopupAction(action: PopupAction) {
+export interface PopupActionDetail {
+  action: PopupAction;
+  /** What the visitor just did it with, e.g. the passport form's name, shown in the pop-up. */
+  label?: string;
+}
+
+export function firePopupAction(action: PopupAction, label?: string) {
   try {
-    window.dispatchEvent(new CustomEvent(POPUP_ACTION_EVENT, { detail: action }));
+    window.dispatchEvent(new CustomEvent<PopupActionDetail>(POPUP_ACTION_EVENT, { detail: { action, label } }));
   } catch {
     // Old browsers without CustomEvent: no pop-up, nothing breaks.
   }
