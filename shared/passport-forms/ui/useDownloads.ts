@@ -5,6 +5,7 @@
 import { useState } from "react";
 import type { Details, Situation } from "../engine/packet";
 import { PDF_BASE } from "../config";
+import { firePopupAction } from "../../popup-groups";
 
 export type DownloadStatus = { ok: boolean; msg: string };
 
@@ -33,6 +34,7 @@ export function useDownloads(situ: Situation, d: Details, onDownloaded?: (key: s
       saveBlob(bytes, key === "all" ? b.packetFileName(d) : b.formFileName(key, d));
       setStatus((s) => ({ ...s, [key]: { ok: true, msg: "Saved. Check your downloads." } }));
       onDownloaded?.(key);
+      firePopupAction("passport-download");
     } catch {
       setStatus((s) => ({ ...s, [key]: { ok: false, msg: "We couldn’t prepare this PDF. Try again." } }));
     } finally {

@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteMeta } from "@/lib/seo";
 import { ROUTES, loadNotFound, page } from "./routes";
+import SitePopups from "@/components/popups/site-popups";
 
 // Created once, so a route component keeps its identity across renders.
 const ROUTE_COMPONENTS = ROUTES.map((r) => ({ path: r.path, component: page(r.load) }));
@@ -33,6 +34,7 @@ function App({ ssrPath, queryClient = browserQueryClient }: { ssrPath?: string; 
           <RouteMeta />
           <Toaster />
           <Routes />
+          <SitePopups />
         </Router>
       </TooltipProvider>
     </QueryClientProvider>

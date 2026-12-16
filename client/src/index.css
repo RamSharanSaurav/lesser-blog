@@ -987,3 +987,12 @@ html:not([data-hero="b"]) .hero-b-only { display: none; }
     animation: none;
   }
 }
+
+/* Website pop-ups (components/popups/site-popups.tsx) */
+@keyframes lt-popup-fade { from { opacity: 0; } }
+@keyframes lt-popup-up { from { opacity: 0; transform: translateY(30px); } }
+.lt-popup-fade { animation: lt-popup-fade 0.3s ease both; }
+.lt-popup-in { animation: lt-popup-up 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lt-popup-fade, .lt-popup-in { animation: none; }
+}
