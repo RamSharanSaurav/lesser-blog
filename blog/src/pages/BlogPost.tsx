@@ -17,6 +17,7 @@ import {
 import { takeInitialData } from '../lib/initial-data'
 import { SITE_URL } from '../lib/base'
 import { useIntercomForPost } from '../lib/intercom'
+import { AskQuestion } from '../components/AskQuestion'
 import { splitBody, blockText, slugify, type Block, type FaqItem } from '../lib/editorial'
 import { RenewalWidget, ScrollExplainer, AskWidget } from '../motion/Widgets'
 import { PASSPORT_WIDGETS, renderPassportWidget } from '../lib/passport-widgets'
@@ -402,7 +403,7 @@ export function BlogPost() {
     fetchMorePosts(slug).then(setMore).catch(() => {})
   }, [slug, seeded])
 
-  useIntercomForPost(
+  const ask = useIntercomForPost(
     post ? { title: post.title, slug: post.slug, category: post.category?.title } : null
   )
 
@@ -584,6 +585,7 @@ export function BlogPost() {
 
           {/* The free part ends here: title, image, Quick Answer and Takeaways. */}
           <EmailGate slug={post.slug} />
+          {ask.askOpen && <AskQuestion onSend={ask.sendQuestion} onClose={ask.closeAsk} />}
 
           <div id={GATED_ID} className={GATED_CLASS}>
           <div className="mt-8">

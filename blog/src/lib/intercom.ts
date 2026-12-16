@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isGateOpen } from './lead-magnets'
-import { openIntercomWithText } from '../../../shared/intercom-prefill'
 
 // Lesser workspace. The app_id is public — it only identifies which
 // workspace's Messenger to load; all data access happens server-side.
@@ -10,6 +9,8 @@ const WIDGET_SRC = `https://widget.intercom.io/widget/${APP_ID}`
 // is async and layout-stable, so LCP/CLS are unaffected.
 const LOAD_DELAY_MS = 1_000
 const AUTO_OPEN_DELAY_MS = 30_000
+/** Closing the ask box keeps it shut on other posts for the rest of the visit. */
+const ASK_DISMISSED_KEY = 'lsr_ask_dismissed'
 
 
 type IntercomFn = ((command: string, ...args: unknown[]) => void) & {
@@ -61,14 +62,22 @@ export interface PostContext {
   category?: string
 }
 
+function askDismissed(): boolean {
+  try {
+    return sessionStorage.getItem(ASK_DISMISSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Blog-post Messenger:
  * - loads the widget 1s after the post renders (launcher appears)
- * - at 30s, opens the composer with "I'm reading <title> and I have a question: "
- *   typed in. Nothing is sent: the reader finishes the sentence and presses
- *   send, and Intercom only creates a conversation then.
- * - opens on every post the reader opens, each visit, not once per visitor.
- *   Never over the email gate; it opens on a later post.
+ * - at 30s, shows our own "ask" box (components/AskQuestion.tsx) with the hint
+ *   "Got a question about this guide? Ask it here." as greyed placeholder text.
+ *   The hint is never sent. Only what the reader types is sent, with Intercom's
+ *   startConversation, so empty chats are no longer created.
+ * - never over the email gate; closing the box hides it for the rest of the visit.
  * - post title/slug/category ride along as custom attributes so the inbox
  *   shows what the visitor was reading and Fin can tailor answers.
  */
@@ -76,6 +85,8 @@ export function useIntercomForPost(post: PostContext | null) {
   const title = post?.title
   const slug = post?.slug
   const category = post?.category
+  const [askOpen, setAskOpen] = useState(false)
+
   useEffect(() => {
     if (!title || !slug || typeof window === 'undefined') return
 
@@ -86,15 +97,34 @@ export function useIntercomForPost(post: PostContext | null) {
     }
 
     const loadTimer = window.setTimeout(() => ensureLoaded(attributes), LOAD_DELAY_MS)
-    const openTimer = window.setTimeout(() => {
+    const askTimer = window.setTimeout(() => {
       ensureLoaded(attributes)
-      if (isGateOpen()) return
-      openIntercomWithText(`I'm reading "${title}" and I have a question: `)
+      if (isGateOpen() || askDismissed()) return
+      setAskOpen(true)
     }, AUTO_OPEN_DELAY_MS)
 
     return () => {
       window.clearTimeout(loadTimer)
-      window.clearTimeout(openTimer)
+      window.clearTimeout(askTimer)
     }
   }, [title, slug, category])
+
+  const closeAsk = useCallback(() => {
+    setAskOpen(false)
+    try {
+      sessionStorage.setItem(ASK_DISMISSED_KEY, '1')
+    } catch {
+      // Private mode: the box may show again on the next post.
+    }
+  }, [])
+
+  /** Sends the reader's own words as the first message and opens the Messenger. */
+  const sendQuestion = useCallback((text: string) => {
+    const question = text.trim()
+    if (!question) return
+    window.Intercom?.('startConversation', question)
+    setAskOpen(false)
+  }, [])
+
+  return { askOpen, closeAsk, sendQuestion }
 }

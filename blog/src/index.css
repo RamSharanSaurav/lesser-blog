@@ -701,3 +701,91 @@ html.lesser-gate-open {
 html {
   scroll-padding-top: 4.5rem;
 }
+
+/* ---- Ask box (components/AskQuestion.tsx) ----
+   Sits above the Intercom launcher (bottom right, 20px in, ~60px tall). */
+.lsr-ask {
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 2147483001;
+  width: min(340px, calc(100vw - 40px));
+  padding: 14px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--card-border));
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(22, 33, 62, 0.18);
+  font-family: var(--font-sans);
+  animation: lsr-ask-in 280ms ease-out;
+}
+
+@keyframes lsr-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lsr-ask {
+    animation: none;
+  }
+}
+
+.lsr-ask-input {
+  display: block;
+  width: 100%;
+  resize: none;
+  padding: 10px 12px;
+  padding-right: 28px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: inherit;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 4px);
+}
+
+.lsr-ask-input::placeholder {
+  color: hsl(var(--muted-foreground));
+  opacity: 0.8;
+}
+
+.lsr-ask-input:focus {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+.lsr-ask-send {
+  display: block;
+  margin: 10px 0 0 auto;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.lsr-ask-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lsr-ask-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  padding: 2px 6px;
+  font-size: 20px;
+  line-height: 1;
+  color: hsl(var(--muted-foreground));
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
