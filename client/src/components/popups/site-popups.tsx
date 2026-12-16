@@ -174,7 +174,7 @@ function PopupBody({ def, path, onClose, onActed }: { def: PopupDef; path: strin
   switch (def.id) {
     case "home":
       return (
-        <SplitShell onClose={onClose} side={<SideTicks title="Talk to a CPA before you file" ticks={["Free 15-min call", "Expert CPAs", "Audit Guarantee"]} />}>
+        <SplitShell onClose={onClose} side={<SideTicks title="Talk to a CPA before you file" ticks={["Free call with a CPA", "Expert CPAs", "Audit Guarantee"]} />}>
           <SignupForm
             title="Get started free"
             intro="Tell us where to reach you and pick a time with a Lesser Tax CPA."
