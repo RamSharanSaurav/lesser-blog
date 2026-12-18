@@ -830,7 +830,8 @@ html {
 }
 
 .lsr-ask-input {
-  min-height: 136px;
+  /* Room for the guide title that starts the question, plus the reader's words. */
+  min-height: 168px;
   padding-block: 12px;
   line-height: 1.5;
   resize: none;
@@ -852,8 +853,13 @@ html {
   box-shadow: 0 0 0 3px rgba(7, 105, 92, 0.2);
 }
 
+.lsr-ask-input[aria-invalid='true'],
 .lsr-ask-field[aria-invalid='true'] {
   border-color: #c2410c;
+}
+
+.lsr-ask-cell {
+  min-width: 0;
 }
 
 .lsr-ask-fields {
@@ -956,8 +962,8 @@ html {
   }
 
   .lsr-ask-input {
-    min-height: 96px;
-    height: 96px;
+    min-height: 136px;
+    height: 136px;
   }
 
   .lsr-ask-fields {
