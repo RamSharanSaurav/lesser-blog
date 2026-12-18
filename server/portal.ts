@@ -1,5 +1,6 @@
 import type { Preferences } from "@shared/newsletters";
 import type { PopupLead } from "@shared/popup-leads";
+import type { BlogQuestion } from "@shared/blog-questions";
 
 /**
  * Client for the Lesser portal's newsletter-subscriber API, where subscriber
@@ -8,6 +9,7 @@ import type { PopupLead } from "@shared/popup-leads";
  *   PUT  {PORTAL_API_URL}/newsletter/subscribers         record a signup ({email, source}) or upsert its details
  *   POST {PORTAL_API_URL}/newsletter/subscribers/lookup  read one subscriber's details
  *   PUT  {PORTAL_API_URL}/newsletter/popup-leads         record what a visitor entered in a website pop-up
+ *   PUT  {PORTAL_API_URL}/newsletter/blog-questions      record a question from the blog ask box
  *
  * Needs on the server:
  *   PORTAL_API_URL      e.g. https://lesser.tax/app/api (staging: https://staging.lesser.tax/app/api)
@@ -67,4 +69,9 @@ export async function lookupDetails(email: string): Promise<Preferences | null> 
 /** Saves what a visitor entered in a website pop-up (admin Leads > Website pop-ups). Does not subscribe anyone. */
 export async function recordPopupLead(lead: Omit<PopupLead, "lsr_trap">): Promise<void> {
   await portal("PUT", "/newsletter/popup-leads", lead);
+}
+
+/** Saves a question from the blog ask box (admin Leads > Blog questions). Does not subscribe anyone. */
+export async function recordBlogQuestion(question: Omit<BlogQuestion, "lsr_trap">): Promise<void> {
+  await portal("PUT", "/newsletter/blog-questions", question);
 }

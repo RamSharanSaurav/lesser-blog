@@ -7,6 +7,7 @@ import { registerNewsletterRoutes } from "./newsletter";
 import { registerNewsletterSignupRoutes } from "./newsletters";
 import { registerPopupLeadRoutes } from "./popup-leads";
 import { registerIntercomContactRoutes } from "./intercom-contact";
+import { registerBlogQuestionRoutes } from "./blog-questions";
 import { registerTickerQuoteRoutes } from "./ticker-quote";
 import { registerTickerPopularRoutes } from "./ticker-popular";
 
@@ -19,6 +20,7 @@ export async function registerRoutes(
   registerNewsletterSignupRoutes(app);
   registerPopupLeadRoutes(app);
   registerIntercomContactRoutes(app);
+  registerBlogQuestionRoutes(app);
   registerTickerQuoteRoutes(app);
   registerTickerPopularRoutes(app);
 

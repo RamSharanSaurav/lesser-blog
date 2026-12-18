@@ -703,27 +703,33 @@ html {
 }
 
 /* ---- Ask box (components/AskQuestion.tsx) ----
-   Sits above the Intercom launcher (bottom right, 20px in, ~60px tall). */
+   Same look as the website pop-ups (client/src/components/popups), as a corner
+   card above the Intercom launcher (bottom right, 20px in, ~60px tall). */
 .lsr-ask {
   position: fixed;
   right: 20px;
   bottom: 96px;
   z-index: 2147483001;
-  width: min(340px, calc(100vw - 40px));
-  padding: 14px;
-  background: hsl(var(--card));
-  color: hsl(var(--card-foreground));
-  border: 1px solid hsl(var(--card-border));
-  border-radius: var(--radius);
-  box-shadow: 0 16px 40px rgba(22, 33, 62, 0.18);
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px);
+  max-height: calc(100dvh - 112px);
+  overflow: hidden;
+  background: #fff;
+  color: #1d2826;
+  border: 1px solid #d3ddda;
+  border-radius: 28px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28);
   font-family: var(--font-sans);
-  animation: lsr-ask-in 280ms ease-out;
+  text-align: left;
+  animation: lsr-ask-in 320ms ease-out;
 }
 
 @keyframes lsr-ask-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(16px);
   }
 }
 
@@ -733,102 +739,258 @@ html {
   }
 }
 
-.lsr-ask-input {
-  display: block;
-  width: 100%;
-  resize: none;
-  padding: 10px 12px;
-  padding-right: 28px;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.45;
-  color: inherit;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--border));
-  border-radius: calc(var(--radius) - 4px);
+.lsr-ask-head {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
+  padding: 24px 28px 20px;
+  background: #25312f;
+  color: #fff;
 }
 
-.lsr-ask-input::placeholder {
-  color: hsl(var(--muted-foreground));
-  opacity: 0.8;
+.lsr-ask-art {
+  position: absolute;
+  top: -60px;
+  right: -110px;
+  z-index: -1;
+  height: 260%;
+  max-width: none;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
-.lsr-ask-input:focus {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 1px;
+.lsr-ask-title {
+  margin: 0;
+  padding-right: 36px;
+  font-size: 26px;
+  line-height: 1.15;
 }
 
-.lsr-ask-send {
-  display: block;
-  margin: 10px 0 0 auto;
-  padding: 8px 18px;
-  font: inherit;
+.lsr-ask-intro {
+  margin: 8px 0 0;
   font-size: 14px;
-  font-weight: 600;
-  color: hsl(var(--primary-foreground));
-  background: hsl(var(--primary));
+  line-height: 1.5;
+  color: #cfdcd9;
+}
+
+.lsr-ask-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 22px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
-.lsr-ask-send:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.lsr-ask-close:hover {
+  background: rgba(255, 255, 255, 0.25);
 }
 
-.lsr-ask-close {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  padding: 2px 6px;
-  font-size: 20px;
-  line-height: 1;
-  color: hsl(var(--muted-foreground));
-  background: none;
-  border: 0;
-  cursor: pointer;
+.lsr-ask-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 28px 22px;
 }
 
-.lsr-ask-note {
-  margin: 10px 2px 6px;
+.lsr-ask-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lsr-ask-label small {
   font-size: 13px;
-  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+  color: #6b7280;
 }
 
-.lsr-ask-row {
-  display: flex;
-  gap: 8px;
+.lsr-ask-input,
+.lsr-ask-field {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 0 16px;
+  font-family: inherit;
+  /* 16px stops iOS zooming the page when a field is focused. */
+  font-size: 16px;
+  font-weight: 500;
+  color: #1d2826;
+  background: #fff;
+  border: 1px solid #d3ddda;
+  border-radius: 12px;
+}
+
+.lsr-ask-input {
+  min-height: 136px;
+  padding-block: 12px;
+  line-height: 1.5;
+  resize: none;
 }
 
 .lsr-ask-field {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 14px;
-  color: inherit;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--border));
-  border-radius: calc(var(--radius) - 4px);
+  height: 50px;
 }
 
+.lsr-ask-input::placeholder,
 .lsr-ask-field::placeholder {
-  color: hsl(var(--muted-foreground));
-  opacity: 0.8;
+  color: #8a9592;
 }
 
+.lsr-ask-input:focus,
 .lsr-ask-field:focus {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 1px;
+  border-color: #07695c;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(7, 105, 92, 0.2);
 }
 
 .lsr-ask-field[aria-invalid='true'] {
   border-color: #c2410c;
 }
 
+.lsr-ask-fields {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.lsr-ask-note {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
 .lsr-ask-error {
   margin: 6px 2px 0;
   font-size: 13px;
   color: #c2410c;
+}
+
+.lsr-ask-send {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin-top: 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  background: #07695c;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.lsr-ask-send:hover:not(:disabled) {
+  background: #055247;
+}
+
+.lsr-ask-send:focus-visible,
+.lsr-ask-close:focus-visible {
+  outline: 3px solid rgba(7, 105, 92, 0.45);
+  outline-offset: 2px;
+}
+
+.lsr-ask-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lsr-ask-privacy {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: #6b7280;
+}
+
+.lsr-ask-privacy a {
+  text-decoration: underline;
+}
+
+.lsr-ask-done {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #3e4b48;
+}
+
+/* Phones and short windows: tighter, so the article is still visible behind. */
+@media (max-width: 480px), (max-height: 860px) {
+  .lsr-ask {
+    right: 16px;
+    bottom: 88px;
+    max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
+    border-radius: 24px;
+  }
+
+  .lsr-ask-head {
+    padding: 16px 20px 14px;
+  }
+
+  .lsr-ask-title {
+    font-size: 21px;
+  }
+
+  .lsr-ask-intro {
+    display: none;
+  }
+
+  .lsr-ask-close {
+    top: 10px;
+    right: 10px;
+  }
+
+  .lsr-ask-body {
+    padding: 14px 20px 16px;
+  }
+
+  .lsr-ask-input {
+    min-height: 96px;
+    height: 96px;
+  }
+
+  .lsr-ask-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .lsr-ask-field {
+    height: 44px;
+    padding: 0 12px;
+  }
+
+  .lsr-ask-send {
+    height: 46px;
+    margin-top: 12px;
+  }
+
+  .lsr-ask-privacy {
+    margin-top: 8px;
+  }
+}
+
+/* Honeypot: off screen for people, filled in by form bots. */
+.lsr-ask-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* The email gate owns the screen while it is open. */
+html.lesser-gate-open .lsr-ask {
+  display: none;
 }

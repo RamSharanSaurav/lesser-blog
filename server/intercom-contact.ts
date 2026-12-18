@@ -4,18 +4,23 @@ import { INTERCOM_CONTACT_PATH } from "@shared/intercom-contact";
 
 /**
  * Saves the name and email a blog reader typed in the ask box on their Intercom
- * contact, so the team's reply also reaches them by email.
+ * lead, so the team's reply in Intercom also reaches them by email.
  *
  *   POST /api/newsletters/intercom-contact   { visitorId, email, name?, lsr_trap? }
  *
- * The browser can set a name itself, but Intercom may refuse an email set from
- * the page for an anonymous visitor, so the email goes through the REST API here.
+ * Intercom can take a few minutes to make a new contact searchable, so the route
+ * answers 202 straight away and keeps looking in the background. Only a lead is
+ * ever updated, never a signed-up user's contact. If every try fails (or the
+ * server restarts) the email is still in our database (server/blog-questions.ts).
+ *
  * Needs INTERCOM_ACCESS_TOKEN (Intercom > Settings > Developer Hub, an app with
  * read and write contacts). Without it the route answers 503 and the chat still works.
  */
 
 const API = "https://api.intercom.io";
 const NAME_OK = new RegExp("[^\\p{L}\\p{M} .'’-]", "gu");
+/** Waits before each search: about 10 minutes in all. */
+const RETRY_DELAYS_MS = [5_000, 30_000, 90_000, 180_000, 300_000];
 
 const schema = z.object({
   visitorId: z.string().trim().min(8).max(100).regex(/^[A-Za-z0-9_-]+$/),
@@ -54,40 +59,44 @@ async function intercom(token: string, method: string, path: string, body: unkno
   return { ok: res.ok, status: res.status, data };
 }
 
-export function registerIntercomContactRoutes(app: Express): void {
-  app.post(INTERCOM_CONTACT_PATH, async (req: Request, res: Response) => {
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: "Enter a valid email address." });
-    const { visitorId, email, lsr_trap } = parsed.data;
-    if (lsr_trap) return res.json({ ok: true });
-    if (overLimit(req.ip ?? "unknown")) return res.status(429).json({ error: "Too many tries." });
-    const token = process.env.INTERCOM_ACCESS_TOKEN;
-    if (!token) return res.status(503).json({ error: "Not available right now." });
-    const name = parsed.data.name?.replace(NAME_OK, "").trim().slice(0, 80) || undefined;
-
+async function saveOnLead(token: string, visitorId: string, email: string, name?: string): Promise<void> {
+  let last = "the contact never appeared in search";
+  for (const delay of RETRY_DELAYS_MS) {
+    await new Promise((resolve) => setTimeout(resolve, delay).unref());
     try {
       // Once the reader has sent a message they are a lead whose external_id is
       // the Messenger's visitor id.
       const found = await intercom(token, "POST", "/contacts/search", {
         query: { field: "external_id", operator: "=", value: visitorId },
       });
-      const contact = (found.data.data as { id: string }[] | undefined)?.[0];
-      const result = contact
-        ? await intercom(token, "PUT", `/contacts/${contact.id}`, { email, ...(name ? { name } : {}) })
-        : // Not a lead yet: turn the visitor into one with this email.
-          await intercom(token, "POST", "/visitors/convert", {
-            type: "lead",
-            visitor: { user_id: visitorId },
-            user: { email },
-          });
-      if (!result.ok) {
-        console.error("[intercom-contact] Intercom answered", result.status);
-        return res.status(502).json({ error: "Could not save right now." });
+      if (!found.ok) {
+        last = `search answered ${found.status}`;
+        continue;
       }
-      res.json({ ok: true });
+      const contact = (found.data.data as { id: string; role?: string }[] | undefined)?.[0];
+      if (!contact) continue;
+      if (contact.role !== "lead") return;
+      const saved = await intercom(token, "PUT", `/contacts/${contact.id}`, { email, ...(name ? { name } : {}) });
+      if (saved.ok) return;
+      last = `update answered ${saved.status}`;
     } catch (err) {
-      console.error("[intercom-contact]", err instanceof Error ? err.message : err);
-      res.status(502).json({ error: "Could not save right now." });
+      last = err instanceof Error ? err.message : String(err);
     }
+  }
+  console.error("[intercom-contact] email not saved on the contact:", last);
+}
+
+export function registerIntercomContactRoutes(app: Express): void {
+  app.post(INTERCOM_CONTACT_PATH, (req: Request, res: Response) => {
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Enter a valid email address." });
+    const { visitorId, email, lsr_trap } = parsed.data;
+    if (lsr_trap) return res.status(202).json({ ok: true });
+    if (overLimit(req.ip ?? "unknown")) return res.status(429).json({ error: "Too many tries." });
+    const token = process.env.INTERCOM_ACCESS_TOKEN;
+    if (!token) return res.status(503).json({ error: "Not available right now." });
+    const name = parsed.data.name?.replace(NAME_OK, "").trim().slice(0, 80) || undefined;
+    void saveOnLead(token, visitorId, email, name);
+    return res.status(202).json({ ok: true });
   });
 }
