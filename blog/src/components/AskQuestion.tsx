@@ -11,24 +11,31 @@ const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
  * phones (lib/intercom.ts decides when).
  * Styled like the website pop-ups, but it is a corner card: no backdrop and no
  * scroll lock, so the article stays readable. The Send button stays off until
- * the reader types, and only their words are sent.
+ * the reader adds their own words.
  * Name and email are optional; with an email, our reply also reaches their inbox.
- * The box never takes focus: the reader may be halfway through the article.
+ * The question starts with the guide's title (the reader adds their words below
+ * it), so we can see what they were reading. The box never takes focus: the
+ * reader may be halfway through the article.
  */
 export function AskQuestion({
+  title,
   onSend,
   onClose,
 }: {
+  /** Title of the guide being read; the question starts with it. */
+  title: string
   onSend: (text: string, contact: AskContact, trap: string) => Promise<AskResult>
   onClose: () => void
 }) {
-  const [text, setText] = useState('')
+  const start = `${title.trim()}\n\n`
+  const [text, setText] = useState(start)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [trap, setTrap] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | AskResult>('idle')
   const emailBad = email.trim().length > 0 && !EMAIL_OK.test(email.trim())
-  const ready = text.trim().length > 0 && !emailBad && status !== 'sending'
+  // The title alone is not a question: the reader has to add something.
+  const ready = text.trim() !== start.trim() && text.trim().length > 0 && !emailBad && status !== 'sending'
 
   const send = async () => {
     if (!ready) return

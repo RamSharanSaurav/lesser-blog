@@ -13,8 +13,6 @@ const LOAD_DELAY_MS = 1_000
 const AUTO_OPEN_DELAY_MS = 5_000
 /** Phones wait for this much of the page to be scrolled, as the website pop-ups do. */
 const PHONE_SCROLL_SHARE = 0.25
-/** Closing the ask box keeps it shut on other posts for the rest of the visit. */
-const ASK_DISMISSED_KEY = 'lsr_ask_dismissed'
 
 
 type IntercomFn = ((command: string, ...args: unknown[]) => void) & {
@@ -32,7 +30,7 @@ declare global {
 let loaded = false
 /** True once the Messenger script has run; stays false when it is blocked. */
 let chatReady = false
-/** True once the reader has had the Messenger open in this visit. */
+/** True while the reader has the Messenger open (it is reset when they close it). */
 let messengerOpened = false
 const openListeners = new Set<() => void>()
 
@@ -67,6 +65,10 @@ function ensureLoaded(attributes: Record<string, unknown>) {
     window.Intercom?.('onShow', () => {
       messengerOpened = true
       openListeners.forEach((listener) => listener())
+    })
+    // Closing the chat must not keep the ask box away from the next guide.
+    window.Intercom?.('onHide', () => {
+      messengerOpened = false
     })
   }
   document.body.appendChild(script)
@@ -123,22 +125,6 @@ function saveChatEmail(email: string, name: string | undefined, trap: string): v
   })
 }
 
-function dismissAsk(): void {
-  try {
-    sessionStorage.setItem(ASK_DISMISSED_KEY, '1')
-  } catch {
-    // Private mode: the box may show again on the next post.
-  }
-}
-
-function askDismissed(): boolean {
-  try {
-    return sessionStorage.getItem(ASK_DISMISSED_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 /**
  * Blog-post Messenger:
  * - loads the widget 1s after the post renders (launcher appears)
@@ -149,8 +135,8 @@ function askDismissed(): boolean {
  *   startConversation, so empty chats are no longer created.
  * - the question is also saved in our database (server/blog-questions.ts), so it
  *   is kept when Intercom is blocked.
- * - never over the email gate or an open Messenger; closing or sending hides the
- *   box for the rest of the visit.
+ * - never over the email gate or an open Messenger. Closing or sending only hides
+ *   it for that guide: it comes back on every guide the reader opens next.
  * - post title/slug/category ride along as custom attributes so the inbox
  *   shows what the visitor was reading and Fin can tailor answers.
  */
@@ -158,7 +144,9 @@ export function useIntercomForPost(post: PostContext | null) {
   const title = post?.title
   const slug = post?.slug
   const category = post?.category
-  const [askOpen, setAskOpen] = useState(false)
+  // The guide the box was opened for: a new guide starts with the box closed.
+  const [askSlug, setAskSlug] = useState<string | null>(null)
+  const askOpen = !!slug && askSlug === slug
 
   useEffect(() => {
     if (!title || !slug || typeof window === 'undefined') return
@@ -173,8 +161,8 @@ export function useIntercomForPost(post: PostContext | null) {
 
     const openAsk = () => {
       ensureLoaded(attributes)
-      if (isGateOpen() || askDismissed() || messengerOpened) return
-      setAskOpen(true)
+      if (isGateOpen() || messengerOpened) return
+      setAskSlug(slug)
     }
     let askTimer = 0
     let frame = 0
@@ -206,7 +194,7 @@ export function useIntercomForPost(post: PostContext | null) {
 
   // The reader opened the chat themselves: our box would only cover it.
   useEffect(() => {
-    const close = () => setAskOpen(false)
+    const close = () => setAskSlug(null)
     openListeners.add(close)
     return () => {
       openListeners.delete(close)
@@ -214,8 +202,7 @@ export function useIntercomForPost(post: PostContext | null) {
   }, [])
 
   const closeAsk = useCallback(() => {
-    setAskOpen(false)
-    dismissAsk()
+    setAskSlug(null)
   }, [])
 
   /**
@@ -230,7 +217,6 @@ export function useIntercomForPost(post: PostContext | null) {
     if (!chatReady || !window.Intercom) {
       if (!email) return 'email-needed'
       if (!(await saveQuestion(question, { name, email }, trap))) return 'failed'
-      dismissAsk()
       return 'saved'
     }
     void saveQuestion(question, { name, email }, trap)
@@ -240,8 +226,7 @@ export function useIntercomForPost(post: PostContext | null) {
       window.Intercom('startConversation', question)
       if (email) saveChatEmail(email, name, trap)
     }
-    dismissAsk()
-    setAskOpen(false)
+    setAskSlug(null)
     return 'chat'
   }, [])
 

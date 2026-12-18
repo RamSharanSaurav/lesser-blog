@@ -585,7 +585,7 @@ export function BlogPost() {
 
           {/* The free part ends here: title, image, Quick Answer and Takeaways. */}
           <EmailGate slug={post.slug} />
-          {ask.askOpen && <AskQuestion onSend={ask.sendQuestion} onClose={ask.closeAsk} />}
+          {ask.askOpen && <AskQuestion key={post.slug} title={post.title} onSend={ask.sendQuestion} onClose={ask.closeAsk} />}
 
           <div id={GATED_ID} className={GATED_CLASS}>
           <div className="mt-8">
