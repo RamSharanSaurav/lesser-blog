@@ -20,6 +20,7 @@ Everything below is general information, not personal tax or legal advice. Blog 
 - [2026 tax estimator](https://lesser.tax/tools/tax-estimator): federal and state income tax, payroll tax and refund or amount owed, including RSUs, bonuses, 401(k) and HSA.
 - [RSU tax calculator](https://lesser.tax/tools/rsu-calculator): tax at vest, whether 22% withholding covers it, and the capital gain or loss on sale.
 - [401(k) calculator](https://lesser.tax/tools/401k-calculator): balance projection, Roth vs traditional, and cash out vs keep when returning to India.
+- [Tax glossary](https://lesser.tax/tools/tax-glossary): US and India tax terms in plain words, from RSUs and withholding to FBAR, FATCA and PFIC, each with an example.
 - [Stock tax ticker](https://lesser.tax/tax-ticker): federal tax if you sell any U.S. stock today vs after one year, plus pre-IPO tender offers and prediction market winnings.
 - [Indian passport renewal forms (USA)](https://lesser.tax/tools/indian-passport-forms): fill every VFS USA form online for free and download the PDFs.
 - [Passport Seva online form answer sheet](https://lesser.tax/tools/indian-passport-forms/passport-seva-online-form): every answer for the GPSP 2.0 re-issue form, in the portal's order, ready to copy.

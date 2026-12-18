@@ -28,6 +28,7 @@ export const ROUTES: { path: string; load: Loader }[] = [
   { path: "/tools/tax-estimator", load: () => import("@/pages/tax-estimator") },
   { path: "/tools/rsu-calculator", load: () => import("@/pages/rsu-calculator") },
   { path: "/tools/401k-calculator", load: () => import("@/pages/401k-calculator") },
+  { path: "/tools/tax-glossary", load: () => import("@/pages/tax-glossary") },
   { path: "/tax-ticker", load: () => import("@/pages/tax-ticker") },
   { path: "/tax-ticker/:symbol", load: () => import("@/pages/tax-ticker-asset") },
   { path: "/tools/indian-passport-forms", load: () => import("@/pages/passport-forms") },

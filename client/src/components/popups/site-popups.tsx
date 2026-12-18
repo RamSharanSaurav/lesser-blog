@@ -15,6 +15,7 @@ import {
   POPUP_ACTION_EVENT,
   type PopupActionDetail,
   markPopupDone,
+  keepVisitAlive,
   markPopupSeen,
   popupGroupState,
   rememberSignupPrefill,
@@ -135,6 +136,7 @@ export default function SitePopups() {
 
   useEffect(() => {
     setOpen(null);
+    keepVisitAlive();
     let gone = false;
     const def = POPUPS.find((p) => p.match(path));
     if (!def || popupGroupState(def.group) || def.skip?.()) return;

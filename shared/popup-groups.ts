@@ -6,9 +6,13 @@
 // again. Once the visitor acts (subscribes, signs up, claims), it never shows
 // again.
 //
-// "Seen" is a session cookie (no expiry date), so the browser clears it when
-// the visit ends. "Done" is a long-lived cookie. Cookies, not localStorage, so
-// the blog (/blog, its own app on the same domain) reads the same answer.
+// A visit ends after VISIT_IDLE_SECONDS with no page view, as in analytics.
+// "Seen" lasts that long and every page view on lesser.tax (site or blog)
+// renews it with keepVisitAlive(). It is not a session cookie: Chrome and Edge
+// keep those across restarts when they restore tabs, so the visit never ended
+// and a pop-up never came back in those browsers. "Done" is a long-lived
+// cookie. Cookies, not localStorage, so the blog (/blog, its own app on the
+// same domain) reads the same answer.
 //
 // Browser only: call these from effects and event handlers, never in render
 // (pages are prerendered).
@@ -16,6 +20,9 @@
 export type PopupGroup = "cpa" | "news" | "biz" | "offer" | "tools" | "report" | "passport";
 
 const FIVE_YEARS = 60 * 60 * 24 * 365 * 5;
+/** A visit ends after this long with no page view. */
+export const VISIT_IDLE_SECONDS = 30 * 60;
+const GROUPS: PopupGroup[] = ["cpa", "news", "biz", "offer", "tools", "report", "passport"];
 
 function cookieName(group: PopupGroup) {
   return `lt-popup-${group}`;
@@ -42,7 +49,12 @@ function write(group: PopupGroup, value: string, maxAge?: number) {
 
 /** The group showed (or was closed) in this visit. */
 export function markPopupSeen(group: PopupGroup) {
-  if (popupGroupState(group) !== "done") write(group, "seen");
+  if (popupGroupState(group) !== "done") write(group, "seen", VISIT_IDLE_SECONDS);
+}
+
+/** A page view: groups seen in this visit stay hidden for another VISIT_IDLE_SECONDS. */
+export function keepVisitAlive() {
+  for (const group of GROUPS) if (popupGroupState(group) === "seen") write(group, "seen", VISIT_IDLE_SECONDS);
 }
 
 /** The visitor acted on the group's offer: never show it again. */

@@ -79,6 +79,18 @@ function TickerIllustration({ className }: Props) {
   );
 }
 
+function GlossaryIllustration({ className }: Props) {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" className={className} role="img" aria-label="Tax glossary">
+      <path d="M8 11c5-2 10-2 16 1v27c-6-3-11-3-16-1V11z" fill={PAPER} stroke={TEAL} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M40 11c-5-2-10-2-16 1v27c6-3 11-3 16-1V11z" fill={NAVY} />
+      <path d="M12 17h8M12 22h8M12 27h6" stroke={GREY} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M28 17h8M28 22h6" stroke={GOLD} strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="31" cy="29" r="2.2" fill={GREEN} />
+    </svg>
+  );
+}
+
 export function ToolIllustration({ id, className }: { id: string; className?: string }) {
   switch (id) {
     case "tax-estimator":
@@ -89,6 +101,8 @@ export function ToolIllustration({ id, className }: { id: string; className?: st
       return <K401Illustration className={className} />;
     case "tax-ticker":
       return <TickerIllustration className={className} />;
+    case "tax-glossary":
+      return <GlossaryIllustration className={className} />;
     default:
       return <ServiceIllustration id="passport-renewal" className={className} />;
   }
