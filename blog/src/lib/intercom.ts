@@ -11,6 +11,8 @@ const WIDGET_SRC = `https://widget.intercom.io/widget/${APP_ID}`
 // is async and layout-stable, so LCP/CLS are unaffected.
 const LOAD_DELAY_MS = 1_000
 const AUTO_OPEN_DELAY_MS = 5_000
+/** After sending, the chat is opened by hand if Intercom has not opened it by then. */
+const OPEN_CHECK_MS = 2_000
 /** Phones wait for this much of the page to be scrolled, as the website pop-ups do. */
 const PHONE_SCROLL_SHARE = 0.25
 
@@ -223,8 +225,17 @@ export function useIntercomForPost(post: PostContext | null) {
     // A bot that filled the hidden field gets no chat.
     if (!trap) {
       if (name) window.Intercom('update', { name })
-      window.Intercom('startConversation', question)
+      // Our Intercom workspace allows one open chat per visitor. Without
+      // appendToLastConversation, Intercom quietly does nothing when the reader
+      // already has an open chat (an earlier question, or a test): no message, no
+      // Messenger. With it, the question is added to that chat and the chat opens.
+      window.Intercom('startConversation', question, { appendToLastConversation: true })
       if (email) saveChatEmail(email, name, trap)
+      // Safety net: whatever the reason, the reader must see the chat after
+      // sending. If it has not opened by now, open it.
+      window.setTimeout(() => {
+        if (!messengerOpened) window.Intercom?.('show')
+      }, OPEN_CHECK_MS)
     }
     setAskSlug(null)
     return 'chat'
