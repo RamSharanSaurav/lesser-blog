@@ -11,8 +11,8 @@ const WIDGET_SRC = `https://widget.intercom.io/widget/${APP_ID}`
 // is async and layout-stable, so LCP/CLS are unaffected.
 const LOAD_DELAY_MS = 1_000
 const AUTO_OPEN_DELAY_MS = 5_000
-/** After sending, the chat is opened by hand if Intercom has not opened it by then. */
-const OPEN_CHECK_MS = 2_000
+/** After sending, how long to wait for Intercom to open the chat before opening it by hand. */
+const OPEN_WAIT_MS = 10_000
 /** Phones wait for this much of the page to be scrolled, as the website pop-ups do. */
 const PHONE_SCROLL_SHARE = 0.25
 
@@ -128,6 +128,29 @@ function saveChatEmail(email: string, name: string | undefined, trap: string): v
 }
 
 /**
+ * Resolves when the Messenger has opened (Intercom's onShow), or after
+ * OPEN_WAIT_MS, in which case it is opened by hand. Never opened early: while
+ * startConversation is still working, a manual show() would put a returning
+ * reader back on their old chat instead of the one just started.
+ */
+function waitForMessenger(): Promise<void> {
+  return new Promise((resolve) => {
+    if (messengerOpened) return resolve()
+    let timer = 0
+    const done = () => {
+      openListeners.delete(done)
+      window.clearTimeout(timer)
+      resolve()
+    }
+    openListeners.add(done)
+    timer = window.setTimeout(() => {
+      if (!messengerOpened) window.Intercom?.('show')
+      done()
+    }, OPEN_WAIT_MS)
+  })
+}
+
+/**
  * Blog-post Messenger:
  * - loads the widget 1s after the post renders (launcher appears)
  * - shows our own "ask" box (components/AskQuestion.tsx), titled "Got a
@@ -225,17 +248,16 @@ export function useIntercomForPost(post: PostContext | null) {
     // A bot that filled the hidden field gets no chat.
     if (!trap) {
       if (name) window.Intercom('update', { name })
-      // Our Intercom workspace allows one open chat per visitor. Without
-      // appendToLastConversation, Intercom quietly does nothing when the reader
-      // already has an open chat (an earlier question, or a test): no message, no
-      // Messenger. With it, the question is added to that chat and the chat opens.
-      window.Intercom('startConversation', question, { appendToLastConversation: true })
+      // The Messenger reopens on the last chat the reader looked at, so a returning
+      // reader would see their old chat and not this question. Switch it to a new
+      // chat first; startConversation then fills that chat with the question.
+      window.Intercom('showNewMessage')
+      window.Intercom('startConversation', question)
       if (email) saveChatEmail(email, name, trap)
-      // Safety net: whatever the reason, the reader must see the chat after
-      // sending. If it has not opened by now, open it.
-      window.setTimeout(() => {
-        if (!messengerOpened) window.Intercom?.('show')
-      }, OPEN_CHECK_MS)
+      // Intercom takes a few seconds to open the chat the first time (it loads the
+      // Messenger then). Keep our box up, saying "Sending…", until the chat is open,
+      // so the reader never sees the box vanish with nothing in its place.
+      await waitForMessenger()
     }
     setAskSlug(null)
     return 'chat'
