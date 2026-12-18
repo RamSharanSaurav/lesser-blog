@@ -24,14 +24,13 @@ export function AskQuestion({
 }: {
   /** Title of the guide being read; the question starts with it. */
   title: string
-  onSend: (text: string, contact: AskContact, trap: string) => Promise<AskResult>
+  onSend: (text: string, contact: AskContact) => Promise<AskResult>
   onClose: () => void
 }) {
   const start = `${title.trim()}\n\n`
   const [text, setText] = useState(start)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [trap, setTrap] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | AskResult>('idle')
   // Messages appear once the reader has pressed Send, then follow what they type.
   const [tried, setTried] = useState(false)
@@ -62,7 +61,7 @@ export function AskQuestion({
     if (questionError) return questionRef.current?.focus()
     if (emailEntered && emailError) return emailRef.current?.focus()
     setStatus('sending')
-    const result = await onSend(text, { name, email }, trap)
+    const result = await onSend(text, { name, email })
     setStatus(result)
     if (result === 'email-needed') emailRef.current?.focus()
   }
@@ -174,16 +173,6 @@ export function AskQuestion({
           {status === 'failed' && (
             <p className="lsr-ask-error" role="alert">We could not send that. Please try again.</p>
           )}
-          <input
-            className="lsr-ask-trap"
-            type="text"
-            name="lsr_trap"
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-            value={trap}
-            onChange={(e) => setTrap(e.target.value)}
-          />
           <button type="submit" className="lsr-ask-send" disabled={status === 'sending'}>
             {status === 'sending' ? 'Sending…' : 'Send question'}
           </button>

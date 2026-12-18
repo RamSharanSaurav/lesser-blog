@@ -91,7 +91,7 @@ export interface AskContact {
 export type AskResult = 'chat' | 'saved' | 'email-needed' | 'failed'
 
 /** Saves the question in our database, so it is kept even when Intercom is not. */
-async function saveQuestion(question: string, contact: AskContact, trap: string): Promise<boolean> {
+async function saveQuestion(question: string, contact: AskContact): Promise<boolean> {
   try {
     const res = await fetch(BLOG_QUESTION_PATH, {
       method: 'POST',
@@ -101,7 +101,6 @@ async function saveQuestion(question: string, contact: AskContact, trap: string)
         pagePath: window.location.pathname,
         ...(contact.email ? { email: contact.email } : {}),
         ...(contact.name ? { name: contact.name } : {}),
-        ...(trap ? { lsr_trap: trap } : {}),
       }),
       // Finish even if the reader leaves the page straight after sending.
       keepalive: true,
@@ -113,14 +112,14 @@ async function saveQuestion(question: string, contact: AskContact, trap: string)
 }
 
 /** Asks our server to put the email on the Intercom lead; it retries until the lead exists. */
-function saveChatEmail(email: string, name: string | undefined, trap: string): void {
+function saveChatEmail(email: string, name: string | undefined): void {
   const getId = window.Intercom as unknown as ((cmd: string) => unknown) | undefined
   const visitorId = getId?.('getVisitorId')
   if (typeof visitorId !== 'string' || !visitorId) return
   fetch(INTERCOM_CONTACT_PATH, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ visitorId, email, ...(name ? { name } : {}), ...(trap ? { lsr_trap: trap } : {}) }),
+    body: JSON.stringify({ visitorId, email, ...(name ? { name } : {}) }),
     keepalive: true,
   }).catch(() => {
     // The question and email are already saved; only the Intercom copy is lost.
@@ -235,30 +234,27 @@ export function useIntercomForPost(post: PostContext | null) {
    * first chat message. With the chat blocked, an email is needed so we can
    * reply, and the box stays open to say what happened.
    */
-  const sendQuestion = useCallback(async (text: string, contact: AskContact = {}, trap = ''): Promise<AskResult> => {
+  const sendQuestion = useCallback(async (text: string, contact: AskContact = {}): Promise<AskResult> => {
     const question = text.trim()
     const name = contact.name?.trim() || undefined
     const email = contact.email?.trim() || undefined
     if (!chatReady || !window.Intercom) {
       if (!email) return 'email-needed'
-      if (!(await saveQuestion(question, { name, email }, trap))) return 'failed'
+      if (!(await saveQuestion(question, { name, email }))) return 'failed'
       return 'saved'
     }
-    void saveQuestion(question, { name, email }, trap)
-    // A bot that filled the hidden field gets no chat.
-    if (!trap) {
-      if (name) window.Intercom('update', { name })
-      // The Messenger reopens on the last chat the reader looked at, so a returning
-      // reader would see their old chat and not this question. Switch it to a new
-      // chat first; startConversation then fills that chat with the question.
-      window.Intercom('showNewMessage')
-      window.Intercom('startConversation', question)
-      if (email) saveChatEmail(email, name, trap)
-      // Intercom takes a few seconds to open the chat the first time (it loads the
-      // Messenger then). Keep our box up, saying "Sending…", until the chat is open,
-      // so the reader never sees the box vanish with nothing in its place.
-      await waitForMessenger()
-    }
+    void saveQuestion(question, { name, email })
+    if (name) window.Intercom('update', { name })
+    // The Messenger reopens on the last chat the reader looked at, so a returning
+    // reader would see their old chat and not this question. Switch it to a new
+    // chat first; startConversation then fills that chat with the question.
+    window.Intercom('showNewMessage')
+    window.Intercom('startConversation', question)
+    if (email) saveChatEmail(email, name)
+    // Intercom takes a few seconds to open the chat the first time (it loads the
+    // Messenger then). Keep our box up, saying "Sending…", until the chat is open,
+    // so the reader never sees the box vanish with nothing in its place.
+    await waitForMessenger()
     setAskSlug(null)
     return 'chat'
   }, [])

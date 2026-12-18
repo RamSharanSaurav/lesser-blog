@@ -987,15 +987,6 @@ html {
   }
 }
 
-/* Honeypot: off screen for people, filled in by form bots. */
-.lsr-ask-trap {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
 /* The email gate owns the screen while it is open. */
 html.lesser-gate-open .lsr-ask {
   display: none;
