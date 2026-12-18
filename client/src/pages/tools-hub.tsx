@@ -39,6 +39,12 @@ export const TOOLS: { id: string; path: string; name: string; blurb: string }[] 
     name: "Stock Tax Ticker",
     blurb: "Any US stock, a tender offer before an IPO, or Kalshi and Polymarket winnings: the live price and the tax if you sell today or wait a year.",
   },
+  {
+    id: "tax-glossary",
+    path: "/tools/tax-glossary",
+    name: "Tax Glossary",
+    blurb: "RSUs, withholding, FBAR, PFIC and more: the US and India tax terms you run into, in plain words with an example.",
+  },
 ];
 
 const HUB_FAQ: [string, string][] = [

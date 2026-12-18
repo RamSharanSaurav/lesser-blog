@@ -18,6 +18,7 @@ import {
   tickerDescription,
   tickerTitle,
 } from "./tax-ticker/meta";
+import { GLOSSARY, GLOSSARY_PATH } from "./tools/tax-glossary";
 
 export const BASE_URL = "https://lesser.tax";
 export const BRAND = "Lesser Tax";
@@ -277,6 +278,31 @@ export const PAGE_META: Record<string, PageMeta> = {
     jsonLd: [
       webApp({ name: "401(k) Calculator", path: "/tools/401k-calculator", description: "Project 401(k) growth, tax savings and Roth versus traditional, with a return-to-India comparison." }),
       breadcrumbs(["Free tax tools", "/tools"], ["401(k) calculator", "/tools/401k-calculator"]),
+    ],
+  }),
+  [GLOSSARY_PATH]: page(GLOSSARY_PATH, {
+    title: "Tax Glossary: RSU, FBAR, PFIC Terms Explained | Lesser Tax",
+    description: "Tax glossary for tech workers and NRIs in the US: RSUs, vesting, withholding, FBAR, FATCA, PFIC and more in plain words, each with an example. Free to read.",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "DefinedTermSet",
+        "@id": `${BASE_URL}${GLOSSARY_PATH}#terms`,
+        name: "Tax glossary for tech workers and NRIs",
+        url: `${BASE_URL}${GLOSSARY_PATH}`,
+        inLanguage: "en-US",
+        publisher: PROVIDER,
+        hasDefinedTerm: GLOSSARY.flatMap((g) =>
+          g.terms.map((t) => ({
+            "@type": "DefinedTerm",
+            name: t.full ? `${t.term} (${t.full})` : t.term,
+            description: t.short,
+            url: `${BASE_URL}${GLOSSARY_PATH}#${t.id}`,
+            inDefinedTermSet: `${BASE_URL}${GLOSSARY_PATH}#terms`,
+          })),
+        ),
+      },
+      breadcrumbs(["Free tax tools", "/tools"], ["Tax glossary", GLOSSARY_PATH]),
     ],
   }),
   // Stock Tax Ticker: the hub here, one page per stock, private company and

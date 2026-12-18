@@ -61,6 +61,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { name: "Tax Estimator", href: "/tools/tax-estimator" },
       { name: "RSU Calculator", href: "/tools/rsu-calculator" },
       { name: "401(k) Calculator", href: "/tools/401k-calculator" },
+      { name: "Tax Glossary", href: "/tools/tax-glossary" },
       { name: "Stock Tax Ticker", href: "/tax-ticker" },
       { name: "Passport Forms", href: "/tools/indian-passport-forms" },
       { name: "Blog", href: "/blog" },
