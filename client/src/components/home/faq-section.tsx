@@ -39,16 +39,19 @@ export const HOME_FAQS = [
 export function FaqSection({
   items = HOME_FAQS,
   testId = "section-faq",
+  titleClassName = "",
 }: {
   items?: { question: string; answer: string }[];
   testId?: string;
+  /** Extra classes for the "Frequently Asked Questions" title (a page can set its weight or stop it wrapping). */
+  titleClassName?: string;
 } = {}) {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <section id="faq" className={`bg-white py-[calc(60*var(--fx))] ${GUTTER}`} aria-labelledby="faq-heading" data-testid={testId}>
       <div className={`${COLUMN} flex flex-col gap-[calc(60*var(--fx))] lg:flex-row`}>
         <div className="flex flex-1 flex-col gap-[calc(20*var(--fx))] text-[#1d2826]">
-          <h2 id="faq-heading" className={H2}>
+          <h2 id="faq-heading" className={`${H2} ${titleClassName}`}>
             Frequently Asked Questions
           </h2>
           <p className="text-[16px] font-medium leading-[max(20px,calc(30*var(--fx)))] sm:text-[length:max(16px,calc(18*var(--fx)))] sm:leading-9">
