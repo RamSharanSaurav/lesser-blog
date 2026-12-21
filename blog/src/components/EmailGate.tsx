@@ -11,7 +11,7 @@ import {
   rememberUnlock,
   type Offer,
 } from '../lib/lead-magnets'
-import { markPopupDone, markPopupSeen, popupGroupState } from '../../../shared/popup-groups'
+import { markPopupFilled, markPopupShown, popupFilled, popupShownThisSession } from '../../../shared/popup-rules'
 
 /** Wraps the part of the article behind the gate; JSON-LD points at this class. */
 export const GATED_CLASS = 'lesser-gated'
@@ -49,10 +49,10 @@ export function EmailGate({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!(isGatedPost(slug) || isGatePreview()) || isUnlocked()) return
-    // The gate belongs to the site's "newsletter and guides" pop-up group: once
-    // per visit, so a reader who already saw it (or the NRI checklist pop-up)
-    // in this visit reads on. Preview links always show it.
-    if (!isGatePreview() && popupGroupState('news')) return
+    // Same rules as the site's pop-ups (shared/popup-rules.ts): once per tab
+    // session, and never again after the reader has subscribed. Preview links
+    // always show it.
+    if (!isGatePreview() && (popupFilled('email-gate') || popupShownThisSession('email-gate'))) return
     const el = marker.current
     if (!el) return
 
@@ -62,7 +62,7 @@ export function EmailGate({ slug }: { slug: string }) {
       if (el.getBoundingClientRect().top > window.innerHeight * TRIGGER_AT) return
       window.removeEventListener('scroll', onScroll)
       const picked = chooseOffer(slug, abVariant('gate-offer'))
-      markPopupSeen('news')
+      markPopupShown('email-gate')
       setChoice(picked)
       capture('gate_shown', { offer: picked.offer.id, topic: picked.topic, arm: picked.arm, slug })
     }
@@ -138,7 +138,7 @@ function GateDialog({ choice, slug, onDone }: { choice: Choice; slug: string; on
       if (!res.ok) throw new Error(String(res.status))
       capture('gate_subscribed', { offer: offer.id, topic, arm, slug })
       rememberUnlock()
-      markPopupDone('news')
+      markPopupFilled('email-gate')
       setStatus('done')
     } catch {
       // Our outage is not the reader's problem: let them read, and say the

@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { POPUP_LEAD_CHOICES, POPUP_LEAD_IDS, POPUP_LEAD_PATH } from "@shared/popup-leads";
+import { FILLED_COOKIE_MAX_AGE, FILLED_COOKIE_PREFIX } from "@shared/popup-rules";
 import { PortalError, portalConfigured, recordPopupLead } from "./portal";
 
 /**
@@ -76,6 +77,14 @@ export function registerPopupLeadRoutes(app: Express): void {
 
     try {
       await recordPopupLead({ email, popup, firstName, choice, pagePath });
+      // "Filled in" is remembered for 5 years (shared/popup-rules.ts). The cookie is set here
+      // as well as in the browser: Safari clears script storage and script-written cookies
+      // after 7 days, but keeps a cookie the server sets (up to 400 days).
+      // The NRI pop-up is left out: it counts as filled only once the newsletter sign-up works.
+      if (popup !== "nris") {
+        const secure = req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+        res.append("Set-Cookie", `${FILLED_COOKIE_PREFIX}${popup}=1; Path=/; Max-Age=${FILLED_COOKIE_MAX_AGE}; SameSite=Lax${secure}`);
+      }
       res.json({ ok: true });
     } catch (err) {
       // The address is never written to the log.

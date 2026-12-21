@@ -1,8 +1,8 @@
 // Website pop-ups (spec: "Lesser Tax website pop-ups" artifact). One pop-up per
-// page, never on page load: each waits for a short stay on the page (desktop),
-// a scroll share, or an action such as a passport form download. Pages that
-// offer the same thing share a group (shared/popup-groups.ts), and a group
-// shows once per visit.
+// page, never on page load. Every pop-up follows the same rules
+// (shared/popup-rules.ts): not for signed-in visitors, not again for 5 years once
+// filled in (each pop-up counts on its own), opens after 15 seconds or 30% scroll,
+// and stays hidden for the rest of the tab's session once it has opened.
 //
 // Client-only: nothing renders until a trigger fires in the browser, so the
 // prerendered HTML and hydration are unchanged.
@@ -12,35 +12,27 @@ import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { ArrowRight, Check, X } from "lucide-react";
 import {
-  POPUP_ACTION_EVENT,
-  type PopupActionDetail,
-  markPopupDone,
-  keepVisitAlive,
-  markPopupSeen,
-  popupGroupState,
+  markPopupFilled,
+  markPopupShown,
+  popupFilled,
+  popupShownThisSession,
   rememberSignupPrefill,
   type PopupAction,
-  type PopupGroup,
-} from "@shared/popup-groups";
+  type PopupId,
+} from "@shared/popup-rules";
 import { POPUP_LEAD_PATH, type PopupLead } from "@shared/popup-leads";
+import { signupAnswers, type SignupAnswers } from "@shared/popup-answers";
 import { loadIdentity } from "@/lib/newsletter-client";
 import { DISPLAY, IMG, SIGNUP_URL } from "@/components/home/home-ui";
+import { anotherDialogOpen, watchPopupTrigger } from "./watch-trigger";
 
-/** "wait": the visitor has stayed on the page for DWELL_MS. A number is a scroll share (0 to 1). */
-type Trigger = "wait" | "action" | number;
-
-/** How long a visitor must stay on a page (tab in view) before a "wait" pop-up opens. */
-const DWELL_MS = 5000;
+type SitePopupId = Exclude<PopupId, "home-chat" | "email-gate">;
 
 interface PopupDef {
-  id: string;
-  group: PopupGroup;
+  id: SitePopupId;
   match: (path: string) => boolean;
-  desktop: Trigger;
-  phone: Trigger;
+  /** An action that opens it as well as the 15 seconds and the scroll, e.g. a passport form download. */
   action?: PopupAction;
-  /** A sign-up offer: stays quiet for visitors who are already signed in. */
-  signup?: boolean;
   /** Extra reason to stay quiet, e.g. already subscribed or out of season. */
   skip?: () => boolean;
 }
@@ -70,29 +62,13 @@ function onLesserWeekly() {
 }
 
 const POPUPS: PopupDef[] = [
-  { id: "home", group: "cpa", match: (p) => p === "/", desktop: "wait", phone: 0.25, signup: true },
-  { id: "marketplace", group: "cpa", match: (p) => p === "/marketplace", desktop: "wait", phone: 0.25, signup: true },
-  { id: "nris", group: "news", match: (p) => p === "/nris", desktop: 0.25, phone: 0.25, skip: onLesserWeekly },
-  {
-    id: "business",
-    group: "biz",
-    match: (p) => /^\/business(\/partnerships|\/realestate)?$/.test(p),
-    desktop: "wait",
-    phone: 0.25,
-    signup: true,
-    skip: () => !businessSeason(),
-  },
-  { id: "offers", group: "offer", match: (p) => /^\/offers\/[a-z]+$/.test(p), desktop: 0.2, phone: 0.2, signup: true },
-  { id: "tools", group: "tools", match: (p) => p === "/tools", desktop: "wait", phone: 0.25 },
-  {
-    id: "passport",
-    group: "passport",
-    match: (p) => /^\/tools\/indian-passport-forms(\/[^/]+)?$/.test(p),
-    desktop: "action",
-    phone: "action",
-    action: "passport-download",
-    signup: true,
-  },
+  // The home page has no pop-up: it opens the Intercom chat instead (home-chat.tsx, LD-207).
+  { id: "marketplace", match: (p) => p === "/marketplace" },
+  { id: "nris", match: (p) => p === "/nris", skip: onLesserWeekly },
+  { id: "business", match: (p) => /^\/business(\/partnerships|\/realestate)?$/.test(p), skip: () => !businessSeason() },
+  { id: "offers", match: (p) => /^\/offers\/[a-z]+$/.test(p) },
+  { id: "tools", match: (p) => p === "/tools" },
+  { id: "passport", match: (p) => /^\/tools\/indian-passport-forms(\/[^/]+)?$/.test(p), action: "passport-download" },
 ];
 
 function capture(event: string, props: Record<string, unknown>) {
@@ -123,11 +99,6 @@ async function isSignedIn(): Promise<boolean> {
   }
 }
 
-function scrolledShare() {
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  return max > 0 ? window.scrollY / max : 0;
-}
-
 /** Mounted once in App. Watches the current page's trigger and opens its pop-up. */
 export default function SitePopups() {
   const [path] = useLocation();
@@ -136,101 +107,40 @@ export default function SitePopups() {
 
   useEffect(() => {
     setOpen(null);
-    keepVisitAlive();
     let gone = false;
     const def = POPUPS.find((p) => p.match(path));
-    if (!def || popupGroupState(def.group) || def.skip?.()) return;
+    // Rules 2 and 4: filled in before, or already opened in this tab's session.
+    if (!def || popupFilled(def.id) || popupShownThisSession(def.id) || def.skip?.()) return;
 
-    const desktop = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const trigger = desktop ? def.desktop : def.phone;
-    let fired = false;
-    let frame = 0;
-
-    const fire = (what?: string) => {
-      if (fired) return;
-      // Another dialog is open (a menu, the blog gate, a booking widget): try again later.
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      fired = true;
-      cleanup();
-      void (async () => {
-        if (def.signup && (await isSignedIn())) return;
-        // The visitor may have moved on, or another tab or dialog taken the slot, meanwhile.
-        if (gone || popupGroupState(def.group)) return;
-        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-        markPopupSeen(def.group);
-        setLabel(what);
-        setOpen(def);
-        capture("popup_shown", { popup: def.id, group: def.group, trigger: String(trigger) });
-      })();
-    };
-
-    // Only a real scroll counts, so nothing opens on load even on a short page.
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        if (typeof trigger === "number" && scrolledShare() >= trigger) fire();
-      });
-    };
-    // Stay-on-page: DWELL_MS of the tab being in view. The clock pauses while the tab is
-    // hidden, so a page left in the background never pops up on its own. If another dialog
-    // is open when the time is up, it tries again every second.
-    let timer = 0;
-    let remaining = DWELL_MS;
-    let startedAt = 0;
-    const startClock = () => {
-      if (timer || fired || document.hidden) return;
-      startedAt = Date.now();
-      timer = window.setTimeout(onTime, remaining);
-    };
-    const onTime = () => {
-      timer = 0;
-      remaining = 1000;
-      fire();
-      if (!fired) startClock();
-    };
-    const onVisibility = () => {
-      if (document.hidden) {
-        if (!timer) return;
-        window.clearTimeout(timer);
-        timer = 0;
-        remaining = Math.max(0, remaining - (Date.now() - startedAt));
-      } else {
-        startClock();
-      }
-    };
-    const onAction = (e: Event) => {
-      const detail = (e as CustomEvent<PopupActionDetail>).detail;
-      if (detail?.action === def.action) fire(detail.label);
-    };
-
-    function cleanup() {
-      window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (timer) window.clearTimeout(timer);
-      window.removeEventListener(POPUP_ACTION_EVENT, onAction);
-      if (frame) window.cancelAnimationFrame(frame);
-    }
-
-    if (typeof trigger === "number") window.addEventListener("scroll", onScroll, { passive: true });
-    else if (trigger === "wait") {
-      document.addEventListener("visibilitychange", onVisibility);
-      startClock();
-    } else window.addEventListener(POPUP_ACTION_EVENT, onAction);
+    const stop = watchPopupTrigger({
+      action: def.action,
+      onFire: (cause, what) => {
+        void (async () => {
+          // Rule 1: signed-in visitors never see a pop-up.
+          if (await isSignedIn()) return;
+          // The visitor may have moved on, or another tab or dialog taken the slot, meanwhile.
+          if (gone || popupShownThisSession(def.id) || anotherDialogOpen()) return;
+          markPopupShown(def.id);
+          setLabel(what);
+          setOpen(def);
+          capture("popup_shown", { popup: def.id, trigger: cause });
+        })();
+      },
+    });
     return () => {
       gone = true;
-      cleanup();
+      stop();
     };
   }, [path]);
 
   if (!open) return null;
   const close = () => {
-    capture("popup_closed", { popup: open.id, group: open.group });
+    capture("popup_closed", { popup: open.id });
     setOpen(null);
   };
   const acted = (detail?: string) => {
-    markPopupDone(open.group);
-    capture("popup_submitted", { popup: open.id, group: open.group, detail });
+    markPopupFilled(open.id);
+    capture("popup_submitted", { popup: open.id, detail });
   };
   return createPortal(<PopupBody def={open} path={path} label={label} onClose={close} onActed={acted} />, document.body);
 }
@@ -258,30 +168,20 @@ async function saveLead(lead: PopupLead): Promise<void> {
   }
 }
 
-function goToSignup(source: string, email: string, extra: { firstName?: string; detail?: string } = {}) {
+/**
+ * Hands the visitor to the app's sign-up with everything the pop-up asked: the email,
+ * and the answers (country, what they need help with) that onboarding would ask again.
+ * The path is relative on purpose: sign-up must open on the same address as this page,
+ * because the hand-off sits in this tab's sessionStorage, which is per address.
+ */
+const SIGNUP_PATH = new URL(SIGNUP_URL).pathname;
+function goToSignup(source: string, email: string, extra: { firstName?: string; detail?: string; answers?: SignupAnswers } = {}) {
   rememberSignupPrefill({ email, source, ...extra });
-  window.location.href = `${SIGNUP_URL}?utm_source=website&utm_medium=popup&utm_campaign=${encodeURIComponent(source)}`;
+  window.location.href = `${SIGNUP_PATH}?utm_source=website&utm_medium=popup&utm_campaign=${encodeURIComponent(source)}`;
 }
 
 function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path: string; label?: string; onClose: () => void; onActed: (detail?: string) => void }) {
   switch (def.id) {
-    case "home":
-      return (
-        <SplitShell onClose={onClose} side={<SideTicks title="Talk to a CPA before you file" ticks={["Free call with a CPA", "Expert CPAs", "Audit Guarantee"]} />}>
-          <SignupForm
-            title="Get started free"
-            intro="Tell us where to reach you and pick a time with a Lesser Tax CPA."
-            askName
-            button="Talk to an expert"
-            fine="No payment required."
-            onSubmit={async (email, firstName, _c, trap) => {
-              onActed();
-              await saveLead({ email, popup: "home", firstName, lsr_trap: trap });
-              goToSignup("home", email, { firstName });
-            }}
-          />
-        </SplitShell>
-      );
     case "marketplace":
       return (
         <SplitShell onClose={onClose} side={<SideTicks title="US and India taxes, done by CPAs" ticks={["Expert CPAs", "US and India filing", "Audit Guarantee"]} />}>
@@ -291,10 +191,10 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             choices={{ label: "Service", options: ["US tax filing", "India tax filing", "Business taxes"] }}
             button="Get started"
             fine="Free to sign up."
-            onSubmit={async (email, _n, choice, trap) => {
+            onSubmit={async (email, _n, choice) => {
               onActed(choice);
-              await saveLead({ email, popup: "marketplace", choice, lsr_trap: trap });
-              goToSignup("marketplace", email, { detail: choice });
+              await saveLead({ email, popup: "marketplace", choice });
+              goToSignup("marketplace", email, { detail: choice, answers: signupAnswers("marketplace", choice) });
             }}
           />
         </SplitShell>
@@ -320,10 +220,10 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             placeholder="you@company.com"
             button="Start my return"
             trust={["48hr turnaround", "CPA-reviewed", "Review before you pay"]}
-            onSubmit={async (email, _n, choice, trap) => {
+            onSubmit={async (email, _n, choice) => {
               onActed(choice);
-              await saveLead({ email, popup: "business", choice, lsr_trap: trap });
-              goToSignup("business", email, { detail: choice });
+              await saveLead({ email, popup: "business", choice });
+              goToSignup("business", email, { detail: choice, answers: signupAnswers("business", choice) });
             }}
           />
         </SplitShell>
@@ -345,10 +245,10 @@ function PopupBody({ def, path, label, onClose, onActed }: { def: PopupDef; path
             button="Claim my offer"
             inline
             fine="Expert CPAs. Modern software. Audit Guarantee."
-            onSubmit={async (email, _n, _c, trap) => {
+            onSubmit={async (email, _n, _c) => {
               onActed(slug);
-              await saveLead({ email, popup: "offers", choice: slug, lsr_trap: trap });
-              goToSignup(`offer-${slug}`, email);
+              await saveLead({ email, popup: "offers", choice: slug });
+              goToSignup(`offer-${slug}`, email, { answers: signupAnswers("offers") });
             }}
           />
         </CardShell>
@@ -573,14 +473,13 @@ function SignupForm(props: {
   trust?: string[];
   inline?: boolean;
   dark?: boolean;
-  onSubmit: (email: string, firstName: string, choice?: string, trap?: string) => void | Promise<void>;
+  onSubmit: (email: string, firstName: string, choice?: string) => void | Promise<void>;
 }) {
   const { title, intro, button, fine, askName, emailLabel = "Email", placeholder = "you@email.com", choices, trust, inline, dark } = props;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [choice, setChoice] = useState(choices ? choices.options[choices.start ?? 0] : undefined);
   const [error, setError] = useState("");
-  const [trap, setTrap] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -588,7 +487,7 @@ function SignupForm(props: {
     if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email address.");
     setBusy(true);
     try {
-      await props.onSubmit(email.trim().toLowerCase(), name.trim(), choice, trap);
+      await props.onSubmit(email.trim().toLowerCase(), name.trim(), choice);
     } finally {
       setBusy(false);
     }
@@ -639,17 +538,6 @@ function SignupForm(props: {
             setError("");
           }}
         />
-        {/* Honeypot for form bots, as on the NRI checklist form. */}
-        <input
-          type="text"
-          name="lsr_trap"
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          className="absolute -left-[9999px] h-px w-px opacity-0"
-          value={trap}
-          onChange={(e) => setTrap(e.target.value)}
-        />
         <button type="submit" disabled={busy} className={`${dark ? BTN_ON_DARK : BTN} ${inline ? "" : "w-full"}`}>
           {button} <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
@@ -673,7 +561,6 @@ function SignupForm(props: {
 /** NRIs page: joins Lesser Weekly through the same Kit sign-up the site's newsletter forms use (no PDF is sent: none is signed off yet). */
 function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (detail?: string) => void }) {
   const [email, setEmail] = useState("");
-  const [trap, setTrap] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
@@ -684,12 +571,12 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
     setStatus("sending");
     setError("");
     // The lead is kept whether or not the newsletter sign-up goes through.
-    void saveLead({ email: email.trim().toLowerCase(), popup: "nris", lsr_trap: trap });
+    void saveLead({ email: email.trim().toLowerCase(), popup: "nris" });
     try {
       const res = await fetch("/api/newsletters/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), lsr_trap: trap }),
+        body: JSON.stringify({ email: email.trim() }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -746,17 +633,6 @@ function ChecklistPopup({ onClose, onActed }: { onClose: () => void; onActed: (d
                 setEmail(e.target.value);
                 setError("");
               }}
-            />
-            {/* Honeypot for form bots, as on the blog's gate. */}
-            <input
-              type="text"
-              name="lsr_trap"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="absolute -left-[9999px] h-px w-px opacity-0"
-              value={trap}
-              onChange={(e) => setTrap(e.target.value)}
             />
             <button type="submit" className={BTN} disabled={status === "sending"}>
               {status === "sending" ? "Subscribing..." : "Subscribe"} <ArrowRight className="h-4 w-4" aria-hidden />

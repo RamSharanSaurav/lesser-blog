@@ -5,7 +5,7 @@
 import { useState } from "react";
 import type { Details, Situation } from "../engine/packet";
 import { FORMS_LIST, PDF_BASE } from "../config";
-import { firePopupAction } from "../../popup-groups";
+import { firePopupAction } from "../../popup-rules";
 
 export type DownloadStatus = { ok: boolean; msg: string };
 

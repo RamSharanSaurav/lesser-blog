@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { Routes, Route, Outlet, useLocation, useMatch, useParams } from 'react-router-dom'
-import { keepVisitAlive } from '../../shared/popup-groups'
+import { lazy, Suspense } from 'react'
+import { Routes, Route, Outlet, useMatch, useParams } from 'react-router-dom'
 import { Nav } from './components/Nav'
 import { Footer } from './components/Footer'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -14,9 +13,6 @@ const StudioPage = lazy(() => import('./pages/StudioPage'))
 function SiteLayout() {
   // The blog list runs into the footer by design; articles and videos keep a gap.
   const archive = useMatch('/') !== null
-  // Every blog page view keeps the site's pop-up visit going (shared/popup-groups.ts).
-  const { pathname } = useLocation()
-  useEffect(() => keepVisitAlive(), [pathname])
   return (
     <div className="flex min-h-screen flex-col">
       <a

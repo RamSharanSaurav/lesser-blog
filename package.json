@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "cross-env NODE_ENV=development tsx --env-file-if-exists=.env.development.local server/index.ts",
+    "dev": "cross-env NODE_ENV=development tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local server/index.ts",
     "dev:blog": "npm --prefix blog run dev",
     "build": "tsx script/build.ts",
     "build:blog": "tsx script/build.ts --blog-only",
