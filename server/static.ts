@@ -236,6 +236,56 @@ export function marketingPages(distPath: string, prerenderedPath: string) {
   };
 }
 
+/** Pages that were removed or renamed, still linked from Bing and old posts. */
+const MOVED_PAGES: Record<string, string> = {
+  // The team section is on the NRI page; the site has no separate about page.
+  "/about": "/nris#team",
+  "/pricing": "/#pricing",
+  "/services": "/marketplace",
+  // The home page is the tax planning and filing service page.
+  "/tax-planning": "/",
+  "/taxplanning-home": "/",
+  "/tax-filling": "/",
+};
+
+/** Blog posts whose slug changed: old slug -> current slug. */
+const RENAMED_POSTS: Record<string, string> = {
+  "oci-card-renewal-after-new-passport": "oci-update-after-new-passport",
+  "tatkaal-indian-passport-usa": "tatkaal-passport-renewal-usa-eligibility",
+  "schedule-fa-after-move-back-india-fast-ds": "fast-ds-2026-foreign-asset-disclosure-december-31-nri",
+};
+
+/** 301 that keeps the query string (ad and UTM tags), placed before any #fragment. */
+function movedTo(req: Request, res: Response, target: string) {
+  const queryStart = req.originalUrl.indexOf("?");
+  const query = queryStart === -1 ? "" : req.originalUrl.slice(queryStart);
+  const [pathname, hash] = target.split("#");
+  res.redirect(301, pathname + query + (hash ? `#${hash}` : ""));
+}
+
+/**
+ * Old marketing and blog URLs. Mounted before the blog and the marketing pages,
+ * which would answer them with a 404. A post URL only redirects when its target
+ * has a page, so a redirect never lands on a 404.
+ */
+export function mountMovedPages(app: Express, blogDir: string) {
+  for (const [from, to] of Object.entries(MOVED_PAGES)) {
+    app.get(from, (req: Request, res: Response) => movedTo(req, res, to));
+  }
+  app.get("/blog/blog", (req: Request, res: Response) => movedTo(req, res, "/blog"));
+  // /blog/<old slug>, and /blog/blog/<slug> from a doubled prefix in old links.
+  app.get(["/blog/:slug", "/blog/blog/:slug"], (req: Request, res: Response, next: NextFunction) => {
+    const slug = String(req.params.slug ?? "");
+    const target = Object.hasOwn(RENAMED_POSTS, slug) ? RENAMED_POSTS[slug] : slug;
+    const doubled = req.path.startsWith("/blog/blog/");
+    if ((target === slug && !doubled) || !/^[a-z0-9-]+$/.test(target) || !hasPage(blogDir, target)) {
+      next();
+      return;
+    }
+    movedTo(req, res, `/blog/${target}`);
+  });
+}
+
 export function serveStatic(app: Express) {
   const distPath = path.resolve(__dirname, "public");
   if (!fs.existsSync(distPath)) {
@@ -247,6 +297,8 @@ export function serveStatic(app: Express) {
   // gzip for HTML, JS, CSS, JSON, SVG and XML; nginx in front passes it through.
   app.use(compression());
   app.use(securityHeaders);
+
+  mountMovedPages(app, path.resolve(distPath, "blog"));
 
   // Mounted before express.static and the marketing catch-all below, so
   // /blog/:slug and /blog/studio/* resolve to the blog rather than the
