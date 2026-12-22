@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useSearchParams } from 'react-router-dom'
-import { fetchPosts, isConfigured, type PostListItem } from '../lib/sanity'
+import { cardImage, fetchPosts, imageUrl, isConfigured, type PostListItem } from '../lib/sanity'
 import { FeaturedPostCard, PostCard } from '../components/PostCard'
 import { PostCardSkeleton } from '../components/Skeleton'
 import { ArrowDownIcon, CloseIcon, SearchIcon } from '../components/Icons'
@@ -28,13 +28,27 @@ function blogJsonLd(posts: PostListItem[]) {
         description: DESCRIPTION,
         publisher: ORGANIZATION,
         inLanguage: 'en-US',
-        blogPost: posts.map((p) => ({
-          '@type': 'BlogPosting',
-          headline: p.title,
-          url: `${SITE_URL}/${p.slug}`,
-          datePublished: p.publishedAt,
-          dateModified: p._updatedAt || p.publishedAt,
-        })),
+        blogPost: posts.map((p) => {
+          // The same picture as the post's card on this page.
+          const image = imageUrl(cardImage(p), 1200, 630)
+          return {
+            '@type': 'BlogPosting',
+            headline: p.title,
+            url: `${SITE_URL}/${p.slug}`,
+            datePublished: p.publishedAt,
+            dateModified: p._updatedAt || p.publishedAt,
+            ...(p.author?.name
+              ? {
+                  // A post credited to the company itself names the organization, not a person.
+                  author:
+                    p.author.name === BRAND
+                      ? { '@type': 'Organization', '@id': ORGANIZATION['@id'], name: BRAND }
+                      : { '@type': 'Person', name: p.author.name },
+                }
+              : {}),
+            ...(image ? { image } : {}),
+          }
+        }),
       },
       {
         '@type': 'BreadcrumbList',
