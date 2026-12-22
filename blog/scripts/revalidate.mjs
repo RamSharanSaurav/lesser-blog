@@ -26,7 +26,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createBuildPage, sitemapUrls, sitemapXml, writeFileAtomic } from './lib/pages.mjs'
+import { createBuildPage, sitemapUrls, sitemapXml, url, writeFileAtomic } from './lib/pages.mjs'
+import { isLive, pingIndexNow } from './lib/indexnow.mjs'
 import { postToMarkdown } from './lib/markdown.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -97,6 +98,9 @@ function removePost(s) {
   return true
 }
 
+/** Slugs whose page this run wrote, announced to search engines at the end. */
+const rendered = []
+
 function renderPost(s) {
   return Promise.all([fetchPost(s), fetchMorePosts(s)]).then(([post, more]) => {
     if (!post) return false
@@ -104,6 +108,7 @@ function renderPost(s) {
     writeFileAtomic(path.join(dist, s, 'index.html'), buildPage(route, { route, post, more }))
     writeFileAtomic(path.join(dist, `${s}.md`), postToMarkdown(post))
     console.log(`rendered ${route} (+ .md)`)
+    rendered.push(s)
     return true
   })
 }
@@ -131,3 +136,12 @@ writeFileAtomic(path.join(dist, 'index.html'), buildPage('/', { route: '/', post
 console.log(`rendered / (${posts.length} posts) into ${dist}`)
 writeFileAtomic(path.join(dist, 'sitemap.xml'), sitemapXml(sitemapUrls({ posts, videos: VIDEOS })))
 console.log('wrote sitemap.xml')
+
+// Last, so a slow answer never delays the site: tell Bing about the pages written
+// above. Only URLs that are live on lesser.tax, so a run on a developer's machine
+// never announces a page the public site does not have.
+const live = []
+for (const s of rendered) {
+  if (await isLive(url(`/${s}`))) live.push(url(`/${s}`))
+}
+await pingIndexNow(live)

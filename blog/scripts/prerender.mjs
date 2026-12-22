@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { SITE_URL, createBuildPage, sitemapUrls, sitemapXml } from './lib/pages.mjs'
+import { pingIndexNow } from './lib/indexnow.mjs'
 import { postToMarkdown } from './lib/markdown.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -138,20 +139,4 @@ if (BING_API_KEY) {
 // IndexNow: legacy secondary ping for Yandex/other engines. The key file lives at
 // public/<key>.txt; Bing has twice dropped the key association (403
 // UserForbiddedToAccessSite), which is why SubmitUrlBatch above is the primary path.
-const INDEXNOW_KEY = '38dcaec0900d4e9a86f958fea904473e'
-if (SUBMIT_URLS) try {
-  const host = new URL(SITE_URL).host
-  const res = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({
-      host,
-      key: INDEXNOW_KEY,
-      keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
-      urlList: urls.map((u) => u.loc),
-    }),
-  })
-  console.log(`IndexNow ping: ${res.status} (${urls.length} urls submitted to Bing/Yandex)`)
-} catch (e) {
-  console.warn(`IndexNow ping failed (non-fatal): ${e.message}`)
-}
+if (SUBMIT_URLS) await pingIndexNow(urls.map((u) => u.loc))

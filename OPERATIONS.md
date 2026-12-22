@@ -74,8 +74,9 @@ process with `--update-env`.
   `[SANITY_WEBHOOK]` lines.
 - By hand: `cd $BLOG_ROOT && node scripts/revalidate.mjs --slug=<slug>` (or
   `--all` for just the list and sitemaps).
-- Search engines are not pinged by this refresh; the next full build submits to
-  Bing/IndexNow as before.
+- The refresh pings IndexNow (Bing, Yandex) with the post it just wrote, once that
+  URL answers 200 on lesser.tax. Look for `IndexNow ping: 200` or `202` in the
+  output. A 403 means Bing dropped the key again: check `/blog/<key>.txt`.
 
 ## Build pipeline (vercel.json at repo root)
 
