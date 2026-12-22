@@ -127,7 +127,7 @@ export function TrustFooter({
   // "Last verified July 9, 2026." floats up next to the author; the rest
   // (error contact / fee caveats) closes the block.
   const closer = sources?.closer ?? ''
-  const verified = /last (verified|updated)[^.]*\./i.exec(closer)?.[0] ?? null
+  const verified = /last (verified|updated|reviewed)[^.]*\./i.exec(closer)?.[0] ?? null
   const rest = verified ? closer.replace(verified, '').trim() : closer
 
   return (

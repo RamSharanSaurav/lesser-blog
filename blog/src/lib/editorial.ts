@@ -180,6 +180,8 @@ export function splitBody(body: Block[]): Sections {
       const chips: SourceChip[] = []
       let closer: string | null = null
       const sectionBlocks: Block[] = [b]
+      // Text after the last source: usually the post's closing paragraph.
+      let trailing: Block[] = []
       i += 1
       while (i < body.length && !isH2(body[i])) {
         const sb = body[i]
@@ -188,13 +190,22 @@ export function splitBody(body: Block[]): Sections {
         if (isBullet(sb)) {
           const chip = sourceChip(sb)
           if (chip) chips.push(chip)
-        } else if (/last (verified|updated)|verified \w+ 20\d\d|rules change/i.test(st)) {
+          // Text above a source ("Every number comes from an official source:") only introduces the list.
+          trailing = []
+        } else if (/last (verified|updated|reviewed)|verified \w+ 20\d\d|rules change/i.test(st)) {
           closer = closer ? `${closer} ${st}` : st
+        } else if (chips.length && /:\s*https?:\/\/\S+$/.test(st)) {
+          // A source typed as a plain line ("Title: https://...") instead of a bullet.
+          const chip = sourceChip(sb)
+          if (chip) chips.push(chip)
+        } else if (sb._type !== 'block' || st) {
+          trailing.push(sb)
         }
         i += 1
       }
       if (chips.length) {
         sources = { count: chips.length, chips, closer }
+        main.push(...trailing)
       } else {
         // Not a link list we can turn into chips — leave the section inline.
         main.push(...sectionBlocks)
