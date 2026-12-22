@@ -11,6 +11,7 @@ import { ArrowRightIcon, FileSignIcon, SealIcon } from "@shared/passport-forms/u
 import { DocTile } from "@shared/passport-forms/ui/bits";
 import { FormsPageFrame, PassportHero } from "@/components/passport-forms-layout";
 import { COLUMN, GUTTER, TalkToExpertButton } from "@/components/home/home-ui";
+import { FaqSection } from "@/components/home/faq-section";
 import { TK_LEAD } from "@/components/tax-ticker/ticker-ui";
 
 const GROUPS: { key: string; label: string; ids: string[] }[] = [
@@ -18,6 +19,11 @@ const GROUPS: { key: string; label: string; ids: string[] }[] = [
   { key: "situation", label: "Your situation", ids: ["namechange", "annexj", "annexf"] },
   { key: "minors", label: "Minors", ids: ["annexd", "annexc"] },
 ];
+
+// The hub's FAQ (HUB_CONTENT.faq, synced from the app) shown on the page and mirrored in
+// FAQPage JSON-LD, as on every form page. The synced copy says "Lesser" alone; the site's
+// copy rule is "Lesser Tax", so the brand is completed here until the app copy changes.
+const HUB_FAQ = HUB_CONTENT.faq.map(([question, answer]) => ({ question, answer: answer.replace(/\bLesser is\b/g, "Lesser Tax is") }));
 
 const SECTION = `${GUTTER} pt-[max(36px,calc(72*var(--fx)))]`;
 const CARD = "rounded-[max(14px,calc(20*var(--fx)))] border border-[#eee] bg-white";
@@ -119,6 +125,10 @@ export default function PassportFormsHubPage() {
           </ul>
         </div>
       </section>
+
+      <div className="pt-[max(24px,calc(60*var(--fx)))]">
+        <FaqSection items={HUB_FAQ} testId="section-passport-hub-faq" />
+      </div>
     </FormsPageFrame>
   );
 }
