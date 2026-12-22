@@ -89,14 +89,17 @@ const howItWorksSteps = [
   {
     title: "We assess your U.S. residency status",
     desc: "We determine your tax residency, identify required disclosures (FBAR, FATCA, PFIC), and map your India + U.S. filing obligations.",
+    imageAlt: "Example residency assessment: U.S. tax resident, with FBAR, FATCA and PFIC disclosures and Form 1040 and ITR-2 filings listed",
   },
   {
     title: "We prepare and file accurately",
     desc: "Your dedicated tax professional handles all cross-border forms, treaty calculations, and ensures every filing is accurate and compliant.",
+    imageAlt: "Example cross-border return: foreign tax credit applied, with Form 1040, Form 1116, Form 8621 and FBAR prepared and e-filed",
   },
   {
     title: "Ongoing compliance support",
     desc: "We stay with you year-round for continued compliance, planning, and any changes in your residency or financial situation.",
+    imageAlt: "Example compliance calendar: Q4 estimated tax, U.S. return and FBAR, India income tax return and a mid-year planning call",
   },
 ];
 
@@ -353,7 +356,7 @@ function AudienceSection() {
             <path d="M500 266V34M500 266L785 120M500 266L872 266M500 266L744 452M500 266L256 452M500 266H128M500 266L215 120" stroke="#506764" strokeWidth="3" strokeDasharray="7 7" vectorEffect="non-scaling-stroke" />
           </svg>
           <div className="nris-audience-logo">
-            <img src={`${IMG}/lesser-logo-white.webp`} alt="" width={88} height={25} />
+            <img src={`${IMG}/lesser-logo-white.webp`} alt="Lesser Tax" width={88} height={25} />
           </div>
           <ul className="nris-audience-list">
             {audiences.map((label) => (
@@ -379,7 +382,7 @@ function StepsSection() {
           <p>From document upload to year-round compliance, we handle every step.</p>
         </SectionIntro>
         <ol className="flex flex-col gap-[clamp(44px,3.125vw,60px)]">
-          {howItWorksSteps.map(({ title, desc }, index) => (
+          {howItWorksSteps.map(({ title, desc, imageAlt }, index) => (
             <li key={title} className={`grid items-center gap-[clamp(22px,6.25vw,120px)] ${index % 2 === 0 ? "lg:grid-cols-[minmax(0,9fr)_minmax(0,17fr)]" : "lg:grid-cols-[minmax(0,17fr)_minmax(0,9fr)]"}`}>
               <div className={`flex flex-col items-start gap-[calc(20*var(--fx))] ${index % 2 === 1 ? "lg:col-start-2 lg:row-start-1" : ""}`}>
                 <span aria-hidden="true" className="grid size-[clamp(42px,3.125vw,60px)] place-items-center rounded-full bg-[#f6f6f6] text-sm font-bold text-[#727c79]">{index + 1}</span>
@@ -389,7 +392,7 @@ function StepsSection() {
                 </div>
               </div>
               <div className={`nris-step-art ${index % 2 === 1 ? "lg:col-start-1 lg:row-start-1" : ""}`}>
-                <img src={`${ASSETS}/step-${index + 1}.webp`} alt="" width={1100} height={704} loading="lazy" />
+                <img src={`${ASSETS}/step-${index + 1}.webp`} alt={imageAlt} width={1100} height={704} loading="lazy" />
               </div>
             </li>
           ))}

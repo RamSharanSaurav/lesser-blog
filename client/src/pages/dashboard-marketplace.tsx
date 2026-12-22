@@ -135,7 +135,12 @@ const CATEGORIES: Category[] = [
   },
 ];
 
-const TEAM = [teamDavidImg, teamVishweshImg, teamJithendraImg, teamRobertImg];
+const TEAM = [
+  { src: teamDavidImg, alt: "David, CPA at Lesser Tax" },
+  { src: teamVishweshImg, alt: "Vishwesh, CPA at Lesser Tax" },
+  { src: teamJithendraImg, alt: "Jithendra, Enrolled Agent at Lesser Tax" },
+  { src: teamRobertImg, alt: "Robert, Enrolled Agent at Lesser Tax" },
+];
 
 const WHY_LESSER: { icon: LucideIcon; title: string; desc: string }[] = [
   { icon: UserCheck, title: "Big Four-trained experts", desc: "CPAs and IRS enrolled agents with 6–12+ years of experience." },
@@ -160,11 +165,11 @@ function TeamAside() {
       className="rounded-[2rem] bg-white/70 p-8 shadow-[0_20px_60px_-24px_rgba(0,0,0,0.2)] ring-1 ring-black/[0.05] backdrop-blur"
     >
       <div className="flex justify-center -space-x-5">
-        {TEAM.map((src, i) => (
+        {TEAM.map(({ src, alt }, i) => (
           <motion.img
             key={src}
             src={src}
-            alt=""
+            alt={alt}
             className="h-20 w-20 rounded-full object-cover ring-4 ring-white"
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}

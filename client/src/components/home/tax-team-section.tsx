@@ -58,7 +58,7 @@ export function TaxTeamSection({
         <ul className="grid gap-[calc(32*var(--fx))] sm:grid-cols-2 xl:grid-cols-4">
           {teamMembers.map(({ id, image, name, credential, experience, specialty }) => (
             <li key={id} className={`overflow-hidden rounded-[calc(20*var(--fx))] bg-white shadow-[4px_4px_30px_rgba(0,0,0,0.08)]`}>
-              <img src={image} alt="" loading="lazy" className="aspect-[5/4] w-full object-cover object-[50%_30%] grayscale" />
+              <img src={image} alt={`${name}, ${credential} at Lesser Tax`} loading="lazy" className="aspect-[5/4] w-full object-cover object-[50%_30%] grayscale" />
               <div className="flex flex-col gap-4 p-[calc(32*var(--fx))]">
                 <h3 className={`${DISPLAY} text-[length:max(19px,calc(32*var(--fx)))] leading-tight text-[#1d2826]`}>{name}</h3>
                 <ul className="space-y-3 text-sm font-bold leading-6">

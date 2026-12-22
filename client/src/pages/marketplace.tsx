@@ -20,7 +20,11 @@ import { SiteFooter } from "@/components/site-footer";
 // visitor to sign in or sign up right here (AuthModal), then open the tool in
 // the app; a visitor who is already signed in goes straight there.
 
-const TEAM = [teamDavidImg, teamVishweshImg, teamJithendraImg];
+const TEAM = [
+  { src: teamDavidImg, alt: "David, CPA at Lesser Tax" },
+  { src: teamVishweshImg, alt: "Vishwesh, CPA at Lesser Tax" },
+  { src: teamJithendraImg, alt: "Jithendra, Enrolled Agent at Lesser Tax" },
+];
 
 const RELATED_LINKS: { href: string; title: string; desc: string }[] = [
   {
@@ -116,11 +120,11 @@ function MarketplaceHeader({
           </div>
           <div className="flex shrink-0 items-center self-start rounded-[20px] border border-[#e0e8e5] bg-background px-6 py-5">
             <div className="flex -space-x-3">
-              {TEAM.map((src) => (
+              {TEAM.map(({ src, alt }) => (
                 <img
                   key={src}
                   src={src}
-                  alt=""
+                  alt={alt}
                   width={52}
                   height={52}
                   className="h-[52px] w-[52px] rounded-full border-[3px] border-white bg-gray-100 object-cover"
